@@ -28,9 +28,10 @@ var CONFIG = {
   CAMPAIGN_NAME: "Sales-Search-1",
   DAILY_BUDGET_INR: 60.00,
   MAX_CPC_BID_CAP: 4.00, // Hard INR 4.00 Max CPC guarantees 15-20 clicks/day on INR 60 budget
+  ENFORCE_MANUAL_CPC: true, // Forces Google to respect keyword bids and terminates automated ₹19.94 spikes
 
   // ----------------------------------------------------------------
-  // NEGATIVE INTENT SHIELD (V5 EXPANDED — 95+ terms from live data)
+  // NEGATIVE INTENT SHIELD (V6 SUPERCHARGED — 130+ terms)
   // ----------------------------------------------------------------
   WASTED_KEYWORDS: [
     // Info-only / No commercial intent
@@ -42,10 +43,13 @@ var CONFIG = {
     "challenge", "meal plan", "diet plan free", "1500 calorie",
     "1800 calorie", "7 days", "30 day", "15 days",
     "how many protein", "how much protein", "protein requirement",
+    "exam", "syllabus", "neet", "diploma", "bsc", "msc", "college",
+    "admission", "scope", "career", "study",
 
     // Viral Gimmicks & Extreme DIY Promises
     "32 baar", "32 bar", "32 times", "10 kg", "5 kg", "2 months", "in 1 month",
     "after pregnancy", "post pregnancy", "belly wrap", "slimming belt",
+    "lemon water", "jeera water", "chia seeds", "green tea", "apple cider vinegar",
 
     // Calorie-specific DIY Diets
     "600 calorie", "1200 calorie", "1400 calorie", "1600 calorie", "2000 calorie", "calorie diet",
@@ -62,10 +66,13 @@ var CONFIG = {
     "mounjaro", "ozempic", "keto app", "disha app", "mool health",
     "she care", "ayumcure", "khaliyat", "fat burner",
 
-    // Pills / Tablets / Products — not clinic services
+    // Other Cities (Stop leaking Indore budget to outstation queries)
+    "bhopal", "ujjain", "delhi", "mumbai", "pune", "bangalore", "jaipur", "ahmedabad",
+
+    // Pills / Tablets / Products / Gym supplements — not clinic services
     "tablets", "capsules", "medicine", "powder", "juice",
     "supplement", "injection", "syrup", "sachet", "protein",
-    "gainer", "app", "subscription"
+    "gainer", "app", "subscription", "whey protein", "mass gainer", "creatine"
   ],
 
   // Wasteful broad match generic keywords to auto-pause
@@ -194,6 +201,16 @@ function enforceCampaignBudget() {
                    " (exceeds INR " + CONFIG.MAX_CPC_BID_CAP + " cap). In Campaign Settings -> Bidding, check 'Set a maximum cost per click bid limit' = INR 4.00!");
       }
 
+      // Enforce Manual CPC or bid ceiling to eliminate ₹19.94 spikes permanently
+      if (CONFIG.ENFORCE_MANUAL_CPC && stratType !== "MANUAL_CPC") {
+        try {
+          camp.bidding().setStrategyType("MANUAL_CPC");
+          Logger.log("Locked Bidding Strategy to MANUAL_CPC: Guarantees strict adherence to keyword bid caps.");
+        } catch (eMan) {
+          Logger.log("Manual CPC switch note: " + eMan.message);
+        }
+      }
+
       // Attempt programmatic CPC ceiling enforcement if supported by bidding strategy
       try {
         camp.bidding().setCpcBidCeiling(CONFIG.MAX_CPC_BID_CAP);
@@ -248,6 +265,126 @@ function ensureAdGroupsAndAdsActive() {
 
   // Directly deploy compliant, audited Responsive Search Ads & Keywords
   deployAuditedAdsAndKeywords(camp);
+
+  // Deploy High-CTR Ad Assets (Sitelinks, Callouts, Phone Call Extension)
+  deployCampaignAssets(camp);
+}
+
+/**
+ * Supercharges Ad Rank & CTR by deploying High-Converting Assets:
+ * 1. 4 Targeted Sitelinks (PCOS Care, Weight Loss Clinic, Clinic Location, WhatsApp Consult)
+ * 2. 6 Trust & Local Callouts (Certified Dietitian, Near Jain Temple Indore, etc.)
+ * 3. 1 Clinic Direct Call Extension (07828149178)
+ */
+function deployCampaignAssets(camp) {
+  Logger.log("--- DEPLOYING HIGH-CTR AD ASSETS (SITELINKS, CALLOUTS, CALL ASSET) ---");
+
+  // 1. Deploy Sitelinks
+  try {
+    var sitelinks = [
+      { text: "PCOS & PCOD Care", url: "https://dtoshinambekar-design.github.io/nutrislims/?v=3.3.2#pcos-care", d1: "Hormonal Balance & Diet", d2: "Consult Dietitian Oshin" },
+      { text: "Weight Loss Clinic", url: "https://dtoshinambekar-design.github.io/nutrislims/?v=3.3.2#weight-loss", d1: "Customized Diet Charts", d2: "No Crash Diets or Pills" },
+      { text: "Visit Our Clinic", url: "https://dtoshinambekar-design.github.io/nutrislims/?v=3.3.2#clinic-location", d1: "Rajendra Nagar Main Rd", d2: "Near Jain Temple, Indore" },
+      { text: "WhatsApp Consult", url: "https://dtoshinambekar-design.github.io/nutrislims/?v=3.3.2#contact", d1: "Chat With Clinic Direct", d2: "Fast Response & Booking" }
+    ];
+
+    var existingSitelinks = {};
+    if (camp.extensions && camp.extensions().sitelinks) {
+      var slIter = camp.extensions().sitelinks().get();
+      while (slIter.hasNext()) {
+        existingSitelinks[slIter.next().getLinkText().toLowerCase()] = true;
+      }
+
+      for (var i = 0; i < sitelinks.length; i++) {
+        var s = sitelinks[i];
+        if (!existingSitelinks[s.text.toLowerCase()]) {
+          try {
+            var slOp = AdsApp.extensions().newSitelinkBuilder()
+              .withLinkText(s.text)
+              .withFinalUrl(s.url)
+              .withDescription1(s.d1)
+              .withDescription2(s.d2)
+              .build();
+            if (slOp.isSuccessful()) {
+              camp.addSitelink(slOp.getResult());
+              Logger.log("Supercharged Ad with Sitelink: " + s.text);
+            }
+          } catch (eSl) {
+            Logger.log("Sitelink build note: " + eSl.message);
+          }
+        }
+      }
+    }
+  } catch (e) {
+    Logger.log("Sitelink extension note: " + e.message);
+  }
+
+  // 2. Deploy Callouts
+  try {
+    var callouts = [
+      "Certified Dietitian",
+      "Near Jain Temple Indore",
+      "100% Customized Diets",
+      "WhatsApp Support",
+      "No Starvation Diets",
+      "Clinic & Online Care"
+    ];
+
+    var existingCallouts = {};
+    if (camp.extensions && camp.extensions().callouts) {
+      var coIter = camp.extensions().callouts().get();
+      while (coIter.hasNext()) {
+        existingCallouts[coIter.next().getText().toLowerCase()] = true;
+      }
+
+      for (var j = 0; j < callouts.length; j++) {
+        var coText = callouts[j];
+        if (!existingCallouts[coText.toLowerCase()]) {
+          try {
+            var coOp = AdsApp.extensions().newCalloutBuilder()
+              .withText(coText)
+              .build();
+            if (coOp.isSuccessful()) {
+              camp.addCallout(coOp.getResult());
+              Logger.log("Supercharged Ad with Callout: " + coText);
+            }
+          } catch (eCo) {
+            Logger.log("Callout build note: " + eCo.message);
+          }
+        }
+      }
+    }
+  } catch (e2) {
+    Logger.log("Callout extension note: " + e2.message);
+  }
+
+  // 3. Deploy Direct Clinic Call Asset
+  try {
+    var existingPhones = {};
+    if (camp.extensions && camp.extensions().phoneNumbers) {
+      var phIter = camp.extensions().phoneNumbers().get();
+      while (phIter.hasNext()) {
+        existingPhones[phIter.next().getPhoneNumber().replace(/\D/g, "")] = true;
+      }
+
+      if (!existingPhones["07828149178"] && !existingPhones["7828149178"]) {
+        try {
+          var phOp = AdsApp.extensions().newPhoneNumberBuilder()
+            .withCountry("IN")
+            .withPhoneNumber("07828149178")
+            .build();
+          if (phOp.isSuccessful()) {
+            camp.addPhoneNumber(phOp.getResult());
+            Logger.log("Supercharged Ad with Call Asset: 07828149178");
+          }
+        } catch (ePh) {
+          Logger.log("Phone number build note: " + ePh.message);
+        }
+      }
+    }
+  } catch (e3) {
+    Logger.log("Call asset note: " + e3.message);
+  }
 }
 
 /**
