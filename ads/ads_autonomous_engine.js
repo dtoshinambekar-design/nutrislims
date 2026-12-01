@@ -223,11 +223,14 @@ function enforceCampaignBudget() {
       }
 
       // Attempt programmatic CPC ceiling enforcement if supported by bidding strategy
-      try {
-        camp.bidding().setCpcBidCeiling(CONFIG.MAX_CPC_BID_CAP);
-        Logger.log("Programmatic CPC Bid Ceiling Set: INR " + CONFIG.MAX_CPC_BID_CAP);
-      } catch (errCeil) {
-        Logger.log("Campaign Bidding Ceiling Note: " + errCeil.message);
+      // Only call setCpcBidCeiling on automated bidding strategies (Manual CPC uses keyword-level bids)
+      if (stratType !== "MANUAL_CPC") {
+        try {
+          camp.bidding().setCpcBidCeiling(CONFIG.MAX_CPC_BID_CAP);
+          Logger.log("Programmatic CPC Bid Ceiling Set: INR " + CONFIG.MAX_CPC_BID_CAP);
+        } catch (errCeil) {
+          Logger.log("Campaign Bidding Ceiling Note: " + errCeil.message);
+        }
       }
     } catch (errStrat) {
       Logger.log("Bidding Strategy Inspection Note: " + errStrat.message);
