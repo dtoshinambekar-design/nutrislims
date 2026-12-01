@@ -57,22 +57,25 @@ var CONFIG = {
     // Celebrity Dietitians / Competitors (Zero local walk-in intent)
     "amita gadre", "amruta kulkarni", "rujuta diwekar", "pooja makhija",
     "shikha sharma", "simrun chopra", "anjali mukerjee", "diet mantra",
+    "lavleen kaur", "natasha mohan", "biswaroop", "dixit diet", "dip diet",
+    "rupali jain", "dr biswas", "freedom from diabetes", "forever ultra",
 
     // Competitor / Alternative / Ayurvedic products
     "ayurvedic", "patanjali", "herbalife", "homeopathy", "ayur",
     "gynoveda", "happy mind", "kapiva",
     "herbal", "unani", "baba ramdev", "jeena sikho", "plix",
     "slimo", "meti slim", "shapefix", "fitelo", "rcm",
-    "mounjaro", "ozempic", "keto app", "disha app", "mool health",
+    "mounjaro", "ozempic", "glp 1", "glp-1", "keto app", "disha app", "mool health",
     "she care", "ayumcure", "khaliyat", "fat burner",
 
     // Other Cities (Stop leaking Indore budget to outstation queries)
     "bhopal", "ujjain", "delhi", "mumbai", "pune", "bangalore", "jaipur", "ahmedabad",
 
-    // Pills / Tablets / Products / Gym supplements — not clinic services
+    // Pills / Tablets / Products / Surgery — not clinic services
     "tablets", "capsules", "medicine", "powder", "juice",
     "supplement", "injection", "syrup", "sachet", "protein",
-    "gainer", "app", "subscription", "whey protein", "mass gainer", "creatine"
+    "gainer", "app", "subscription", "whey protein", "mass gainer", "creatine",
+    "surgery", "fat loss kit"
   ],
 
   // Wasteful broad match generic keywords to auto-pause
@@ -88,14 +91,22 @@ var CONFIG = {
   // ----------------------------------------------------------------
   HIGH_INTENT_KEYWORDS_WEIGHT: [
     '"weight loss clinic in indore"',
+    '"best weight loss clinic in indore"',
+    '"weight loss centre in indore"',
+    '"weight loss dietitian in indore"',
     '"dietitian in indore"',
     '"dietitian near me"',
     '"weight loss clinic near me"',
     '"dietitian in rajendra nagar indore"',
     '"best diet clinic indore"',
     '"fat loss clinic indore"',
+    '"obesity clinic in indore"',
+    '"slimming clinic in indore"',
     '"weight management clinic indore"',
     '"diet consultation indore"',
+    '[weight loss clinic in indore]',
+    '[weight loss clinic indore]',
+    '[dietitian for weight loss indore]',
     '[nutrislims clinic]',
     '[dietitian in rajendra nagar]',
     '[best dietitian indore]'
