@@ -2206,7 +2206,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // 2. Google Ads Conversion Tracking Trigger
             if (typeof gtag === 'function') {
                 gtag('event', 'conversion', {
-                    'send_to': 'AW-7183123393',
+                    'send_to': 'AW-17133704505',
                     'event_category': 'Appointment Form Lead',
                     'event_label': program,
                     'transaction_id': bookingId,
@@ -2281,7 +2281,7 @@ document.addEventListener('DOMContentLoaded', () => {
             link.addEventListener('click', () => {
                 if (typeof gtag === 'function') {
                     gtag('event', 'conversion', {
-                        'send_to': 'AW-7183123393',
+                        'send_to': 'AW-17133704505',
                         'event_category': 'WhatsApp Lead',
                         'event_label': link.getAttribute('href') || 'WhatsApp Consultation'
                     });
@@ -2306,7 +2306,7 @@ document.addEventListener('DOMContentLoaded', () => {
             link.addEventListener('click', () => {
                 if (typeof gtag === 'function') {
                     gtag('event', 'conversion', {
-                        'send_to': 'AW-7183123393',
+                        'send_to': 'AW-17133704505',
                         'event_category': 'Phone Call Lead',
                         'event_label': link.getAttribute('href') || '07828149178'
                     });
@@ -2331,7 +2331,7 @@ document.addEventListener('DOMContentLoaded', () => {
             link.addEventListener('click', () => {
                 if (typeof gtag === 'function') {
                     gtag('event', 'conversion', {
-                        'send_to': 'AW-7183123393',
+                        'send_to': 'AW-17133704505',
                         'event_category': 'Clinic Directions',
                         'event_label': 'Rajendra Nagar Clinic'
                     });
