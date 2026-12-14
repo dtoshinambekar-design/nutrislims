@@ -5738,3 +5738,36 @@ html, body {
   margin-bottom: 14px;
   display: block;
 }
+
+
+/* ==================== HERO LOCATION BAR ALIGNMENT FIX ==================== */
+.hero-location-bar {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  padding: 10px 16px !important;
+}
+
+.hero-location-bar span {
+  font-size: 0.88rem !important;
+  line-height: 1.35 !important;
+}
+
+.hero-location-bar .directions-pill {
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+}
+
+@media (max-width: 768px) {
+  .hero-location-bar {
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    text-align: center !important;
+  }
+  .hero-location-bar .directions-pill {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+}
