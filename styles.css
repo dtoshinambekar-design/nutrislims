@@ -5816,3 +5816,27 @@ a[href^="tel:"].topbar-btn {
 .service-card.hover-glow {
   border-top: 3px solid #16a34a !important;
 }
+
+
+/* ==================== MOBILE HERO STATS SINGLE ROW ==================== */
+@media (max-width: 768px) {
+  .hero-stats {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 6px !important;
+    align-items: start !important;
+  }
+  .hero-stats .stat-card {
+    padding-left: 8px !important;
+    min-width: 0 !important;
+  }
+  .hero-stats .stat-num {
+    font-size: 1.1rem !important;
+    white-space: nowrap !important;
+  }
+  .hero-stats .stat-label {
+    font-size: 0.6rem !important;
+    line-height: 1.2 !important;
+    display: block !important;
+  }
+}
