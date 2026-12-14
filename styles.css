@@ -5771,3 +5771,37 @@ html, body {
     justify-content: center !important;
   }
 }
+
+
+/* ==================== HIGH-BUDGET POLISH & CONTRAST FIXES ==================== */
+.topbar-map-link,
+.topbar-map-link:visited {
+  color: #e2e8f0 !important;
+  text-decoration: none !important;
+  font-weight: 500 !important;
+}
+.topbar-map-link:hover {
+  color: #86efac !important;
+}
+
+.topbar-call-link,
+.topbar-call-link:visited,
+.topbar-phone-pill,
+.topbar-phone-link,
+a[href^="tel:"].topbar-btn {
+  color: #ffffff !important;
+  background: #16a34a !important;
+  border-color: #22c55e !important;
+  font-weight: 700 !important;
+  padding: 4px 12px !important;
+  border-radius: 999px !important;
+}
+
+.hero-location-bar {
+  margin-bottom: 22px !important;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.16) !important;
+}
+
+.service-card.hover-glow {
+  border-top: 3px solid #16a34a !important;
+}
