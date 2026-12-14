@@ -3,53 +3,53 @@ import re
 
 # Policy-Compliant Audited Headlines and Descriptions (15 Distinct Headlines, 4 Descriptions, DKI Enabled)
 headlines_group1 = [
-    "{KeyWord:Diet Clinic Indore}",
-    "Nutrislims Wellness Clinic",
-    "Best Dietitian in Indore",
-    "Weight Loss Clinic Indore",
-    "Clinical Nutrition Clinic",
-    "Consultation by Appointment",
+    "{KeyWord:Weight Loss Clinic}",
+    "Dt. Oshin Ambekar - Indore",
+    "5.0 Rated (188+ Reviews)",
+    "Nutrislims Weight Loss Clinic",
+    "Lose Weight Without Starving",
+    "Natural Diet - No Starving",
+    "Rajendra Nagar, Indore",
+    "100% Custom Home-Food Diets",
+    "Call Or WhatsApp Clinic Now",
+    "PCOS, Thyroid & Fat Loss",
     "Near Jain Temple, Indore",
-    "Best Diet Clinic in Indore",
-    "Call Our Clinic Today",
-    "Certified Clinical Nutrition",
-    "Visit Our Clinic in Indore",
-    "Customized Diet Plans",
-    "Healthy Sustainable Fat Loss",
-    "Book Consultation Today",
-    "Rajendra Nagar, Indore"
+    "Visible Inch Loss Results",
+    "Trusted Clinical Dietitian",
+    "Book Your Consultation Today",
+    "Clinic & Online Diet Plans"
 ]
 
 descriptions_group1 = [
-    "Visit Nutrislims Health & Wellness Clinic in Rajendra Nagar, Indore. Book Today!",
-    "Located Near Jain Temple, Scheme 97. Customized Weight Loss & Diet Plans for You.",
-    "Consult Certified Dietitians For Healthy Weight Loss & Lifestyle Wellness. Call Today!",
-    "Near Jain Temple, Rajendra Nagar. Get Proven Diet Solutions Tailored For Your Body."
+    "5.0 Rated (188+ Reviews) Weight Loss Clinic in Rajendra Nagar, Indore. Book Today!",
+    "Consult Dt. Oshin Ambekar for Sustainable Fat Loss. Natural Home-Food Plans. Call!",
+    "Custom Indian Home-Food Diet Plans for Weight Loss, PCOS & Thyroid. WhatsApp Today!",
+    "Visit Nutrislims Near Jain Temple, Indore or Consult Online. Limited Daily Slots!"
 ]
 
 headlines_group2 = [
     "{KeyWord:PCOS Diet Clinic}",
-    "PCOS Diet & Health Clinic",
-    "Nutrislims Wellness Clinic",
-    "Top PCOS Specialist Indore",
-    "Clinical Nutrition Clinic",
-    "Consultation by Appointment",
-    "Near Jain Temple, Indore",
-    "PCOS Weight Loss Indore",
-    "Call Our Clinic Today",
+    "Dt. Oshin Ambekar - Indore",
+    "5.0 Rated (188+ Reviews)",
+    "PCOS & PCOD Weight Loss",
     "Balance Hormones Naturally",
-    "Natural PCOS Management",
+    "Natural Diet - No Starving",
+    "Rajendra Nagar, Indore",
+    "100% Custom Home-Food Diets",
+    "Call Or WhatsApp Clinic Now",
     "Top Dietitian For Women",
-    "PCOS Dietitian in Indore",
-    "Customized Hormonal Diets",
-    "Book Consultation Today"
+    "Near Jain Temple, Indore",
+    "PCOS, Thyroid & Stubborn Fat",
+    "Trusted Clinical Nutrition",
+    "Book Your Consultation Today",
+    "Clinic & Online Diet Plans"
 ]
 
 descriptions_group2 = [
-    "Specialized PCOS & Hormonal Weight Management Plans in Indore. Consult Today!",
-    "Located Near Jain Temple, Scheme 97. Natural PCOS Nutrition Consultations.",
-    "Certified Dietitians For Natural PCOS Care & Hormonal Balance. Book Your Visit Today.",
-    "Visit Our Clinic Today for Customized Lifestyle & Clinical Diet Management for Women."
+    "5.0 Rated (188+ Reviews) PCOS & Weight Loss Clinic in Rajendra Nagar, Indore. Book!",
+    "Consult Dt. Oshin Ambekar for Natural PCOS & Hormonal Weight Care. Book Your Slot!",
+    "Custom Indian Home-Food Diet Plans for PCOD, Thyroid & Fat Loss. WhatsApp Today!",
+    "Visit Nutrislims Near Jain Temple, Indore or Consult Online. Book Appointment Today!"
 ]
 
 def audit(name, headlines, descriptions):
