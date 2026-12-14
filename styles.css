@@ -5514,3 +5514,95 @@ body.dark-mode .receipt-row strong {
   border-color: #94a3b8 !important;
   color: #0f172a !important;
 }
+
+
+/* ==================== MOBILE UX/UI & CLINIC GALLERY FIXES (v3.4.0) ==================== */
+html, body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+.clinic-photos-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+.clinic-photo-card {
+  overflow: hidden;
+  border-radius: 16px;
+  padding: 0;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.clinic-photo-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.1);
+}
+
+.clinic-photo-card img {
+  width: 100%;
+  height: 240px;
+  object-fit: cover;
+  display: block;
+}
+
+.clinic-photo-caption {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.clinic-photo-caption strong {
+  font-size: 1rem;
+  color: #0f172a;
+}
+
+.clinic-photo-caption span {
+  font-size: 0.85rem;
+  color: #475569;
+  line-height: 1.4;
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .section-desc, .hero-desc, .ad-sub {
+    padding-left: 4px;
+    padding-right: 4px;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+  }
+
+  select, input, textarea {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    text-overflow: ellipsis;
+  }
+
+  .clinic-photos-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .clinic-photo-card img {
+    height: 210px;
+  }
+
+  /* Hide redundant floating WhatsApp bubble on mobile because sticky bottom bar already has WhatsApp */
+  .floating-wa-btn, .whatsapp-float, #floating-wa-widget, .ai-chat-fab {
+    display: none !important;
+  }
+
+  body {
+    padding-bottom: 74px;
+  }
+}
