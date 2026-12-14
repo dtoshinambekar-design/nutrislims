@@ -23,7 +23,7 @@
 
 var CONFIG = {
   EXECUTION_MODE: "ACTIVE_EXECUTE_APPROVED", // Approved for direct live optimization
-  FORCE_UPDATE_ADS: true, // Set true to force deploying upgraded Dt. Oshin & 188+ Reviews RSAs
+  FORCE_UPDATE_ADS: false, // Upgraded Dt. Oshin & 188+ Reviews RSAs deployed; keep false so daily runs preserve ad history
   SPREADSHEET_URL: "https://docs.google.com/spreadsheets/d/1qfk-f61sTJI1Ynt9-4lM52jV9s5W05kZgbxbTr_Catg/edit",
   CAMPAIGN_NAME: "Sales-Search-1",
   DAILY_BUDGET_INR: 60.00,
