@@ -5597,8 +5597,8 @@ html, body {
     height: 210px;
   }
 
-  /* Hide redundant floating WhatsApp bubble on mobile because sticky bottom bar already has WhatsApp */
-  .floating-wa-btn, .whatsapp-float, #floating-wa-widget, .ai-chat-fab {
+  /* Hide redundant hero CTA stack & floating bubble on mobile since sticky bottom bar is pinned */
+  .hero-cta-buttons, .floating-wa-btn, .whatsapp-float, #floating-wa-widget, .ai-chat-fab {
     display: none !important;
   }
 
