@@ -301,7 +301,7 @@ function deployCampaignAssets(camp) {
   try {
     var sitelinks = [
       { text: "PCOS & PCOD Care", url: "https://dtoshinambekar-design.github.io/nutrislims/?v=3.3.2#pcos-care", d1: "Hormonal Balance & Diet", d2: "Consult Dietitian Oshin" },
-      { text: "Weight Loss Clinic", url: "https://dtoshinambekar-design.github.io/nutrislims/?v=3.3.2#weight-loss", d1: "Customized Diet Charts", d2: "No Crash Diets or Pills" },
+      { text: "Weight Loss Clinic", url: "https://dtoshinambekar-design.github.io/nutrislims/?v=3.3.2#weight-loss", d1: "Customized Diet Charts", d2: "Natural Home-Food Plans" },
       { text: "Visit Our Clinic", url: "https://dtoshinambekar-design.github.io/nutrislims/?v=3.3.2#clinic-location", d1: "Rajendra Nagar Main Rd", d2: "Near Jain Temple, Indore" },
       { text: "WhatsApp Consult", url: "https://dtoshinambekar-design.github.io/nutrislims/?v=3.3.2#contact", d1: "Chat With Clinic Direct", d2: "Fast Response & Booking" }
     ];

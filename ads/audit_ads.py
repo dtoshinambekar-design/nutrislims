@@ -114,7 +114,7 @@ def audit_assets():
 
     sitelinks = [
         {"text": "PCOS & PCOD Care", "d1": "Hormonal Balance & Diet", "d2": "Consult Dietitian Oshin"},
-        {"text": "Weight Loss Clinic", "d1": "Customized Diet Charts", "d2": "No Crash Diets or Pills"},
+        {"text": "Weight Loss Clinic", "d1": "Customized Diet Charts", "d2": "Natural Home-Food Plans"},
         {"text": "Visit Our Clinic", "d1": "Rajendra Nagar Main Rd", "d2": "Near Jain Temple, Indore"},
         {"text": "WhatsApp Consult", "d1": "Chat With Clinic Direct", "d2": "Fast Response & Booking"}
     ]
