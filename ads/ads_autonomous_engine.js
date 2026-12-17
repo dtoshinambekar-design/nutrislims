@@ -23,7 +23,7 @@
 
 var CONFIG = {
   EXECUTION_MODE: "ACTIVE_EXECUTE_APPROVED", // Approved for direct live optimization
-  FORCE_UPDATE_ADS: true, // Set true once to deploy clean headlines (no raw {KeyWord}) & no '!.' punctuation
+  FORCE_UPDATE_ADS: false, // Smart idempotency auto-upgrades legacy/raw-{KeyWord} ads once; set true only to force rebuild
   SPREADSHEET_URL: "https://docs.google.com/spreadsheets/d/1qfk-f61sTJI1Ynt9-4lM52jV9s5W05kZgbxbTr_Catg/edit",
   CAMPAIGN_NAME: "Sales-Search-1",
   DAILY_BUDGET_INR: 60.00,
@@ -179,7 +179,7 @@ function main() {
     logOptimizationAction(
       ss, 
       "V2 Engine Executed: Pruned " + prunedCount + " wasted terms, paused " + pausedBroadCount + 
-      " wasteful broad keywords, tiered bids on " + tunedKeywords + " keywords, mobile call priority boosted (+20%), clinic dayparting active."
+      " wasteful broad keywords, tiered bids on " + tunedKeywords + " keywords, mobile call priority boosted (+35%), clinic dayparting active."
     );
   }
 
@@ -515,11 +515,22 @@ function deployAuditedAdsAndKeywords(camp) {
 
     targetAg.enable();
 
-    // 1. Keyword Provisioning
+    // 1. Keyword Provisioning (normalize match type formatting to prevent duplicate keyword errors)
     var existingKws = {};
     var kwIter = targetAg.keywords().get();
     while (kwIter.hasNext()) {
-      existingKws[kwIter.next().getText().toLowerCase()] = true;
+      var existingKw = kwIter.next();
+      var rawKwText = existingKw.getText().toLowerCase().trim();
+      var kwMatchType = existingKw.getMatchType();
+      var strippedKw = rawKwText.replace(/^[\[\"]|[\]\"]$/g, "");
+      if (kwMatchType === "EXACT") {
+        existingKws["[" + strippedKw + "]"] = true;
+      } else if (kwMatchType === "PHRASE") {
+        existingKws['"' + strippedKw + '"'] = true;
+      } else {
+        existingKws[strippedKw] = true;
+      }
+      existingKws[rawKwText] = true;
     }
 
     for (var k = 0; k < cfg.keywords.length; k++) {
@@ -535,7 +546,7 @@ function deployAuditedAdsAndKeywords(camp) {
       }
     }
 
-    // 2. Responsive Search Ad Idempotency & Legacy Ad Pausing
+    // 2. Smart Responsive Search Ad Idempotency & Legacy/Raw-DKI Ad Pausing
     var activeAdsIter = targetAg.ads().withCondition("Type = 'RESPONSIVE_SEARCH_AD' AND Status = 'ENABLED'").get();
     var hasUpdatedAd = false;
     while (activeAdsIter.hasNext()) {
@@ -545,12 +556,31 @@ function deployAuditedAdsAndKeywords(camp) {
         currentUrl = existingAd.urls().getFinalUrl() || "";
       } catch (e) {}
 
-      if (currentUrl.indexOf("v=3.3.2") !== -1 && !CONFIG.FORCE_UPDATE_ADS) {
+      var hasRawDki = false;
+      try {
+        var rsa = (existingAd.isType && existingAd.isType().responsiveSearchAd())
+          ? existingAd.asType().responsiveSearchAd()
+          : existingAd;
+        if (rsa && typeof rsa.getHeadlines === "function") {
+          var existingHeadlines = rsa.getHeadlines() || [];
+          for (var h = 0; h < existingHeadlines.length; h++) {
+            var hText = (typeof existingHeadlines[h] === "string")
+              ? existingHeadlines[h]
+              : (existingHeadlines[h] && existingHeadlines[h].text) || "";
+            if (hText.indexOf("{KeyWord:") !== -1 || hText.indexOf("{keyword:") !== -1) {
+              hasRawDki = true;
+              break;
+            }
+          }
+        }
+      } catch (eHl) {}
+
+      if (!hasUpdatedAd && currentUrl.indexOf("v=3.3.2") !== -1 && !hasRawDki && !CONFIG.FORCE_UPDATE_ADS) {
         hasUpdatedAd = true;
         Logger.log("Active RSA already up-to-date (ID: " + existingAd.getId() + ") in " + targetAg.getName());
       } else {
         existingAd.pause();
-        Logger.log("Paused legacy ad (ID: " + existingAd.getId() + ", URL: " + currentUrl + ") to deploy upgraded v3.3.2 RSA.");
+        Logger.log("Paused legacy/raw-DKI/duplicate ad (ID: " + existingAd.getId() + ", URL: " + currentUrl + ", hasRawDki: " + hasRawDki + ") to ensure clean v3.3.2 RSA.");
       }
     }
 
