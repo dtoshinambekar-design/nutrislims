@@ -3,7 +3,7 @@ import re
 
 # Policy-Compliant Audited Headlines and Descriptions (15 Distinct Headlines, 4 Descriptions, DKI Enabled)
 headlines_group1 = [
-    "{KeyWord:Weight Loss Clinic}",
+    "Weight Loss Clinic Indore",
     "Dt. Oshin Ambekar - Indore",
     "5.0 Rated (188+ Reviews)",
     "Nutrislims Weight Loss Clinic",
@@ -21,14 +21,14 @@ headlines_group1 = [
 ]
 
 descriptions_group1 = [
-    "5.0 Rated (188+ Reviews) Weight Loss Clinic in Rajendra Nagar, Indore. Book Today!",
-    "Consult Dt. Oshin Ambekar for Sustainable Fat Loss. Natural Home-Food Plans. Call!",
-    "Custom Indian Home-Food Diet Plans for Weight Loss, PCOS & Thyroid. WhatsApp Today!",
-    "Visit Nutrislims Near Jain Temple, Indore or Consult Online. Limited Daily Slots!"
+    "5.0 Rated (188+ Reviews) Weight Loss Clinic in Rajendra Nagar, Indore. Book Today.",
+    "Consult Dt. Oshin Ambekar for Sustainable Fat Loss. Natural Home-Food Plans.",
+    "Custom Indian Home-Food Diet Plans for Weight Loss, PCOS & Thyroid. WhatsApp Us.",
+    "Visit Nutrislims Near Jain Temple, Indore or Consult Online. Limited Daily Slots."
 ]
 
 headlines_group2 = [
-    "{KeyWord:PCOS Diet Clinic}",
+    "PCOS Diet Clinic Indore",
     "Dt. Oshin Ambekar - Indore",
     "5.0 Rated (188+ Reviews)",
     "PCOS & PCOD Weight Loss",
@@ -46,10 +46,10 @@ headlines_group2 = [
 ]
 
 descriptions_group2 = [
-    "5.0 Rated (188+ Reviews) PCOS & Weight Loss Clinic in Rajendra Nagar, Indore. Book!",
-    "Consult Dt. Oshin Ambekar for Natural PCOS & Hormonal Weight Care. Book Your Slot!",
-    "Custom Indian Home-Food Diet Plans for PCOD, Thyroid & Fat Loss. WhatsApp Today!",
-    "Visit Nutrislims Near Jain Temple, Indore or Consult Online. Book Appointment Today!"
+    "5.0 Rated (188+ Reviews) PCOS & Weight Loss Clinic in Rajendra Nagar, Indore.",
+    "Consult Dt. Oshin Ambekar for Natural PCOS & Hormonal Weight Care. Book Today.",
+    "Custom Indian Home-Food Diet Plans for PCOD, Thyroid & Fat Loss. WhatsApp Us.",
+    "Visit Nutrislims Near Jain Temple, Indore or Consult Online. Book Your Visit."
 ]
 
 def audit(name, headlines, descriptions):
