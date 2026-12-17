@@ -5884,3 +5884,139 @@ a[href^="tel:"].topbar-btn {
 #main-footer .footer-contact-list li a:hover {
   color: #86efac !important;
 }
+
+
+/* ==================== VERIFIED GOOGLE REVIEWS SHOWCASE ==================== */
+.google-reviews-showcase {
+  margin-top: 36px;
+  padding: 26px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
+  border: 1px solid #bbf7d0;
+  text-align: left;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
+}
+
+.gr-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #dcfce7;
+  margin-bottom: 20px;
+}
+
+.gr-score-block {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.gr-google-icon {
+  font-size: 2.1rem;
+  color: #4285F4;
+  background: #ffffff;
+  padding: 10px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(66, 133, 244, 0.15);
+}
+
+.gr-rating-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.35rem;
+  color: #0f172a;
+}
+
+.gr-stars {
+  color: #f59e0b;
+  letter-spacing: 2px;
+}
+
+.gr-count {
+  font-size: 0.88rem;
+  color: #475569;
+}
+
+.gr-open-btn {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  border-radius: 999px !important;
+  padding: 10px 18px !important;
+  font-size: 0.88rem !important;
+  font-weight: 700 !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
+}
+
+.gr-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.gr-review-card {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 14px;
+  padding: 16px;
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.gr-review-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+  border-color: #22c55e;
+}
+
+.gr-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gr-mini-stars {
+  color: #f59e0b;
+  font-size: 0.9rem;
+}
+
+.gr-verified {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #15803d;
+}
+
+.gr-review-card p {
+  font-size: 0.88rem;
+  color: #334155;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.gr-author {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+@media (max-width: 900px) {
+  .gr-cards-grid {
+    grid-template-columns: 1fr;
+  }
+  .gr-open-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
