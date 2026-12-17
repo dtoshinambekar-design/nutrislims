@@ -289,6 +289,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Show dynamic toast notifications
     function showToast(message, type = 'info') {
+        if (!toastContainer) return;
         const toast = document.createElement('div');
         toast.className = `toast-alert ${type}`;
         
@@ -306,56 +307,64 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // sticky header shrink and slide down transitions
-    window.addEventListener('scroll', () => {
-        if (window.scrollY > 150) {
-            mainHeader.classList.add('scrolled');
-        } else {
-            mainHeader.classList.remove('scrolled');
-        }
-    });
+    if (mainHeader) {
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 150) {
+                mainHeader.classList.add('scrolled');
+            } else {
+                mainHeader.classList.remove('scrolled');
+            }
+        });
+    }
 
     // Theme controls (Light/Dark Mode toggle)
-    themeToggleBtn.addEventListener('click', () => {
-        playClick();
-        isDarkMode = !isDarkMode;
-        if (isDarkMode) {
-            document.body.classList.remove('light-mode');
-            document.body.classList.add('dark-mode');
-            themeToggleBtn.innerHTML = '<i class="fa-solid fa-sun"></i>';
-            showToast("Dark Mode Enabled", "info");
-        } else {
-            document.body.classList.remove('dark-mode');
-            document.body.classList.add('light-mode');
-            themeToggleBtn.innerHTML = '<i class="fa-solid fa-moon"></i>';
-            showToast("Light Mode Enabled", "info");
-        }
-    });
+    if (themeToggleBtn) {
+        themeToggleBtn.addEventListener('click', () => {
+            playClick();
+            isDarkMode = !isDarkMode;
+            if (isDarkMode) {
+                document.body.classList.remove('light-mode');
+                document.body.classList.add('dark-mode');
+                themeToggleBtn.innerHTML = '<i class="fa-solid fa-sun"></i>';
+                showToast("Dark Mode Enabled", "info");
+            } else {
+                document.body.classList.remove('dark-mode');
+                document.body.classList.add('light-mode');
+                themeToggleBtn.innerHTML = '<i class="fa-solid fa-moon"></i>';
+                showToast("Light Mode Enabled", "info");
+            }
+        });
+    }
 
     // Mute/Unmute audio controls
-    soundToggleBtn.addEventListener('click', () => {
-        isMuted = !isMuted;
-        if (isMuted) {
-            soundToggleBtn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i>';
-            showToast("Sound Feedback Muted", "info");
-        } else {
-            soundToggleBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
-            playClick();
-            showToast("Sound Feedback Enabled", "info");
-        }
-    });
+    if (soundToggleBtn) {
+        soundToggleBtn.addEventListener('click', () => {
+            isMuted = !isMuted;
+            if (isMuted) {
+                soundToggleBtn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i>';
+                showToast("Sound Feedback Muted", "info");
+            } else {
+                soundToggleBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
+                playClick();
+                showToast("Sound Feedback Enabled", "info");
+            }
+        });
+    }
 
     // Toggle Accessibility High Contrast
-    accessibilityToggleBtn.addEventListener('click', () => {
-        playClick();
-        isContrastMode = !isContrastMode;
-        if (isContrastMode) {
-            document.body.classList.add('accessibility-contrast');
-            showToast("High Contrast Mode On", "info");
-        } else {
-            document.body.classList.remove('accessibility-contrast');
-            showToast("High Contrast Mode Off", "info");
-        }
-    });
+    if (accessibilityToggleBtn) {
+        accessibilityToggleBtn.addEventListener('click', () => {
+            playClick();
+            isContrastMode = !isContrastMode;
+            if (isContrastMode) {
+                document.body.classList.add('accessibility-contrast');
+                showToast("High Contrast Mode On", "info");
+            } else {
+                document.body.classList.remove('accessibility-contrast');
+                showToast("High Contrast Mode Off", "info");
+            }
+        });
+    }
 
     // Check clinic opening status based on user local time
     function evaluateClinicStatus() {
@@ -431,6 +440,18 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function closeMobileNavMenu() {
+        if (mainNavbar && mainNavbar.classList.contains('active')) {
+            mainNavbar.classList.remove('active');
+            const icon = menuToggleBtn?.querySelector('i');
+            if (icon) {
+                icon.classList.remove('fa-xmark');
+                icon.classList.add('fa-bars');
+                menuToggleBtn?.setAttribute('aria-expanded', 'false');
+            }
+        }
+    }
+
     navLinks.forEach(link => {
         link.addEventListener('click', (e) => {
             const targetSectionId = link.getAttribute('data-target');
@@ -442,26 +463,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 navLinks.forEach(l => l.classList.remove('active'));
                 link.classList.add('active');
                 
-                // Close mobile dropdown if open
-                if (mainNavbar && mainNavbar.classList.contains('active')) {
-                    mainNavbar.classList.remove('active');
-                    const icon = menuToggleBtn?.querySelector('i');
-                    if (icon) {
-                        icon.classList.remove('fa-xmark');
-                        icon.classList.add('fa-bars');
-                        menuToggleBtn?.setAttribute('aria-expanded', 'false');
-                    }
-                }
+                closeMobileNavMenu();
                 
-                appPages.forEach(page => {
-                    page.classList.remove('active');
-                    if (page.id === targetSectionId) {
-                        page.classList.add('active');
-                    }
-                });
+                const targetPageEl = document.getElementById(targetSectionId);
+                if (targetPageEl) {
+                    appPages.forEach(page => {
+                        page.classList.remove('active');
+                    });
+                    targetPageEl.classList.add('active');
+                }
 
-                // Scroll to top of window
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                // Scroll to top only when not handled as an in-page section scroll-to-btn
+                const href = link.getAttribute('href');
+                if (!link.classList.contains('scroll-to-btn') && (!href || href === '#')) {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
             }
         });
     });
@@ -473,20 +489,26 @@ document.addEventListener('DOMContentLoaded', () => {
             if (targetPageId) {
                 e.preventDefault();
                 playClick();
+                closeMobileNavMenu();
                 
-                appPages.forEach(page => page.classList.remove('active'));
-                document.getElementById(targetPageId).classList.add('active');
+                const targetPageEl = document.getElementById(targetPageId);
+                if (targetPageEl) {
+                    appPages.forEach(page => page.classList.remove('active'));
+                    targetPageEl.classList.add('active');
+                }
                 
-                // Highlight link
+                // Highlight matching link
+                const hash = btn.getAttribute('href');
                 navLinks.forEach(l => {
                     l.classList.remove('active');
-                    if (l.getAttribute('data-target') === targetPageId) {
+                    if (hash && l.getAttribute('href') === hash) {
+                        l.classList.add('active');
+                    } else if (!hash && l.getAttribute('data-target') === targetPageId && l.getAttribute('href') === '#') {
                         l.classList.add('active');
                     }
                 });
                 
-                // Scroll to actual block element if hash present
-                const hash = btn.getAttribute('href');
+                // Scroll to actual block element if hash present, otherwise top
                 if (hash && hash !== '#') {
                     const targetEl = document.querySelector(hash);
                     if (targetEl) {
@@ -494,6 +516,8 @@ document.addEventListener('DOMContentLoaded', () => {
                             targetEl.scrollIntoView({ behavior: 'smooth' });
                         }, 100);
                     }
+                } else {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
                 }
             }
         });
@@ -1404,18 +1428,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const targetSeconds = fastingDurationHrs * 3600;
         
         // Show elapsed clock text
-        fastTimeElapsed.innerText = `Elapsed: ${formatTime(fastingElapsedSeconds)}`;
+        if (fastTimeElapsed) fastTimeElapsed.innerText = `Elapsed: ${formatTime(fastingElapsedSeconds)}`;
 
         if (fastingElapsedSeconds >= targetSeconds) {
             // Fasting Completed!
             clearInterval(activeFastingTimer);
             fastingState = "idle";
-            fastStatusLbl.innerText = "COMPLETED";
-            fastCountdownTimer.innerText = "00:00:00";
+            if (fastStatusLbl) fastStatusLbl.innerText = "COMPLETED";
+            if (fastCountdownTimer) fastCountdownTimer.innerText = "00:00:00";
             updateFastingRing(1);
             
-            fastStartBtn.classList.remove('hidden');
-            fastPauseBtn.classList.add('hidden');
+            fastStartBtn?.classList.remove('hidden');
+            fastPauseBtn?.classList.add('hidden');
             
             // Audio Alarm chime
             if (!isMuted && alarmSound) {
@@ -1425,109 +1449,117 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             // Count down clock
             const remaining = targetSeconds - fastingElapsedSeconds;
-            fastCountdownTimer.innerText = formatTime(remaining);
+            if (fastCountdownTimer) fastCountdownTimer.innerText = formatTime(remaining);
             updateFastingRing(fastingElapsedSeconds / targetSeconds);
         }
     }
 
-    fastStartBtn.addEventListener('click', () => {
-        playClick();
-        fastingDurationHrs = parseInt(fastPlanSelect.value);
-        fastingState = "active";
-        
-        fastStartBtn.classList.add('hidden');
-        fastPauseBtn.classList.remove('hidden');
-        fastStatusLbl.innerText = "FASTING";
-        
-        activeFastingTimer = setInterval(handleFastingTick, 1000);
-        showToast("Intermittent Fasting timer started!", "success");
-    });
+    if (fastStartBtn && fastPauseBtn && fastResetBtn && fastPlanSelect) {
+        fastStartBtn.addEventListener('click', () => {
+            playClick();
+            fastingDurationHrs = parseInt(fastPlanSelect.value);
+            fastingState = "active";
+            
+            fastStartBtn.classList.add('hidden');
+            fastPauseBtn.classList.remove('hidden');
+            if (fastStatusLbl) fastStatusLbl.innerText = "FASTING";
+            
+            activeFastingTimer = setInterval(handleFastingTick, 1000);
+            showToast("Intermittent Fasting timer started!", "success");
+        });
 
-    fastPauseBtn.addEventListener('click', () => {
-        playClick();
-        fastingState = "paused";
-        clearInterval(activeFastingTimer);
-        
-        fastStartBtn.classList.remove('hidden');
-        fastPauseBtn.classList.add('hidden');
-        fastStatusLbl.innerText = "PAUSED";
-        showToast("Fasting timer paused.", "info");
-    });
+        fastPauseBtn.addEventListener('click', () => {
+            playClick();
+            fastingState = "paused";
+            clearInterval(activeFastingTimer);
+            
+            fastStartBtn.classList.remove('hidden');
+            fastPauseBtn.classList.add('hidden');
+            if (fastStatusLbl) fastStatusLbl.innerText = "PAUSED";
+            showToast("Fasting timer paused.", "info");
+        });
 
-    fastResetBtn.addEventListener('click', () => {
-        playClick();
-        clearInterval(activeFastingTimer);
-        fastingState = "idle";
-        fastingElapsedSeconds = 0;
-        
-        fastStartBtn.classList.remove('hidden');
-        fastPauseBtn.classList.add('hidden');
-        
-        fastStatusLbl.innerText = "READY";
-        fastCountdownTimer.innerText = `${fastPlanSelect.value.padStart(2, '0')}:00:00`;
-        fastTimeElapsed.innerText = "Elapsed: 00:00:00";
-        updateFastingRing(0);
-        showToast("Fasting timer has been reset.", "info");
-    });
+        fastResetBtn.addEventListener('click', () => {
+            playClick();
+            clearInterval(activeFastingTimer);
+            fastingState = "idle";
+            fastingElapsedSeconds = 0;
+            
+            fastStartBtn.classList.remove('hidden');
+            fastPauseBtn.classList.add('hidden');
+            
+            if (fastStatusLbl) fastStatusLbl.innerText = "READY";
+            if (fastCountdownTimer) fastCountdownTimer.innerText = `${fastPlanSelect.value.padStart(2, '0')}:00:00`;
+            if (fastTimeElapsed) fastTimeElapsed.innerText = "Elapsed: 00:00:00";
+            updateFastingRing(0);
+            showToast("Fasting timer has been reset.", "info");
+        });
 
-    // Plan selection updates countdown screen
-    fastPlanSelect.addEventListener('change', () => {
-        if (fastingState === 'idle') {
-            fastCountdownTimer.innerText = `${fastPlanSelect.value.padStart(2, '0')}:00:00`;
-        }
-    });
+        // Plan selection updates countdown screen
+        fastPlanSelect.addEventListener('change', () => {
+            if (fastingState === 'idle' && fastCountdownTimer) {
+                fastCountdownTimer.innerText = `${fastPlanSelect.value.padStart(2, '0')}:00:00`;
+            }
+        });
+    }
 
     // ==========================================
     // 9. VIRTUAL AI CONSULTANT CHATBOT SYSTEM
     // ==========================================
 
     // Toggle Chat window view
-    aiChatTrigger.addEventListener('click', () => {
-        playClick();
-        aiChatModal.classList.toggle('hidden');
-    });
+    if (aiChatTrigger && aiChatModal) {
+        aiChatTrigger.addEventListener('click', () => {
+            playClick();
+            aiChatModal.classList.toggle('hidden');
+        });
+    }
 
-    aiChatCloseBtn.addEventListener('click', () => {
-        playClick();
-        aiChatModal.classList.add('hidden');
-    });
+    if (aiChatCloseBtn && aiChatModal) {
+        aiChatCloseBtn.addEventListener('click', () => {
+            playClick();
+            aiChatModal.classList.add('hidden');
+        });
+    }
 
-    chatTabQA.addEventListener('click', () => {
-        playClick();
-        chatTabQA.classList.add('active');
-        chatTabSymptoms.classList.remove('active');
-        chatTabAnalyzer.classList.remove('active');
-        
-        chatConversationBody.classList.remove('hidden');
-        chatPhotoPanel.classList.add('hidden');
-    });
+    if (chatTabQA && chatTabSymptoms && chatTabAnalyzer && chatConversationBody && chatPhotoPanel) {
+        chatTabQA.addEventListener('click', () => {
+            playClick();
+            chatTabQA.classList.add('active');
+            chatTabSymptoms.classList.remove('active');
+            chatTabAnalyzer.classList.remove('active');
+            
+            chatConversationBody.classList.remove('hidden');
+            chatPhotoPanel.classList.add('hidden');
+        });
 
-    chatTabSymptoms.addEventListener('click', () => {
-        playClick();
-        chatTabSymptoms.classList.add('active');
-        chatTabQA.classList.remove('active');
-        chatTabAnalyzer.classList.remove('active');
-        
-        chatConversationBody.classList.remove('hidden');
-        chatPhotoPanel.classList.add('hidden');
-        
-        // Show starter symptom guidelines
-        const sysMsg = document.createElement('div');
-        sysMsg.className = "chat-msg system";
-        sysMsg.innerHTML = `<p><strong>Symptom Screening Guide:</strong> Type physical signs (e.g. 'cramps', 'dizzy', 'skin') and I will check potential vitamin/mineral deficiency flags.</p>`;
-        chatConversationBody.appendChild(sysMsg);
-        chatConversationBody.scrollTop = chatConversationBody.scrollHeight;
-    });
+        chatTabSymptoms.addEventListener('click', () => {
+            playClick();
+            chatTabSymptoms.classList.add('active');
+            chatTabQA.classList.remove('active');
+            chatTabAnalyzer.classList.remove('active');
+            
+            chatConversationBody.classList.remove('hidden');
+            chatPhotoPanel.classList.add('hidden');
+            
+            // Show starter symptom guidelines
+            const sysMsg = document.createElement('div');
+            sysMsg.className = "chat-msg system";
+            sysMsg.innerHTML = `<p><strong>Symptom Screening Guide:</strong> Type physical signs (e.g. 'cramps', 'dizzy', 'skin') and I will check potential vitamin/mineral deficiency flags.</p>`;
+            chatConversationBody.appendChild(sysMsg);
+            chatConversationBody.scrollTop = chatConversationBody.scrollHeight;
+        });
 
-    chatTabAnalyzer.addEventListener('click', () => {
-        playClick();
-        chatTabAnalyzer.classList.add('active');
-        chatTabQA.classList.remove('active');
-        chatTabSymptoms.classList.remove('active');
-        
-        chatConversationBody.classList.add('hidden');
-        chatPhotoPanel.classList.remove('hidden');
-    });
+        chatTabAnalyzer.addEventListener('click', () => {
+            playClick();
+            chatTabAnalyzer.classList.add('active');
+            chatTabQA.classList.remove('active');
+            chatTabSymptoms.classList.remove('active');
+            
+            chatConversationBody.classList.add('hidden');
+            chatPhotoPanel.classList.remove('hidden');
+        });
+    }
 
     // Trigger AI Chat response logic
     function handleChatSubmit() {
@@ -1577,10 +1609,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 800);
     }
 
-    chatSendBtn.addEventListener('click', handleChatSubmit);
-    chatUserInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') handleChatSubmit();
-    });
+    if (chatSendBtn && chatUserInput) {
+        chatSendBtn.addEventListener('click', handleChatSubmit);
+        chatUserInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') handleChatSubmit();
+        });
+    }
 
     // Mock Meal photo upload analyzer triggers
     const chatMealDropzone = document.getElementById('chat-meal-dropzone');
@@ -1650,15 +1684,17 @@ document.addEventListener('DOMContentLoaded', () => {
     function handleLogout() {
         playClick();
         isUserLoggedIn = false;
-        dashboardLoggedIn.classList.add('hidden');
-        dashboardLoggedOut.classList.remove('hidden');
+        dashboardLoggedIn?.classList.add('hidden');
+        dashboardLoggedOut?.classList.remove('hidden');
         
-        headerPortalBtn.innerHTML = '<i class="fa-solid fa-user-lock"></i> Portal Login';
-        headerPortalBtn.classList.remove('dark-btn');
-        headerPortalBtn.classList.add('primary-btn');
+        if (headerPortalBtn) {
+            headerPortalBtn.innerHTML = '<i class="fa-solid fa-user-lock"></i> Portal Login';
+            headerPortalBtn.classList.remove('dark-btn');
+            headerPortalBtn.classList.add('primary-btn');
+        }
         
         showToast("Signed out successfully.", "info");
-        document.querySelector('[data-target="home-section"]').click();
+        document.querySelector('[data-target="home-section"]')?.click();
     }
     
     if (dashboardLogoutBtn) {
@@ -2099,83 +2135,81 @@ document.addEventListener('DOMContentLoaded', () => {
     // 12. GLOBAL SEARCH ENGINE DISPATCH
     // ==========================================
 
-    searchIconBtn.addEventListener('click', () => {
-        document.querySelector('.global-search-container').classList.toggle('active');
-        globalSearchInput.focus();
-    });
+    if (searchIconBtn && globalSearchInput && searchDropdownResults) {
+        searchIconBtn.addEventListener('click', () => {
+            document.querySelector('.global-search-container')?.classList.toggle('active');
+            globalSearchInput.focus();
+        });
 
-    globalSearchInput.addEventListener('input', () => {
-        const query = globalSearchInput.value.trim().toLowerCase();
-        
-        if (query.length < 2) {
+        globalSearchInput.addEventListener('input', () => {
+            const query = globalSearchInput.value.trim().toLowerCase();
+            
+            if (query.length < 2) {
+                searchDropdownResults.innerHTML = '';
+                searchDropdownResults.classList.remove('active');
+                return;
+            }
+
             searchDropdownResults.innerHTML = '';
-            searchDropdownResults.classList.remove('active');
-            return;
-        }
+            const matches = [];
 
-        searchDropdownResults.innerHTML = '';
-        let matches = [];
+            const searchableSections = [
+                { title: "Medical & Sustainable Weight Loss Program", type: "Weight Loss", href: "#weight-loss", keywords: "weight loss belly fat diet slimming" },
+                { title: "Natural PCOS & PCOD Hormonal Balance", type: "PCOS Care", href: "#pcos-care", keywords: "pcos pcod hormone period acne insulin" },
+                { title: "3-in-1 Body Contouring (HIFEM / RF / Thermal)", type: "Treatment", href: "#body-contouring", keywords: "hifem cavitation rf slimming inch loss body contouring cellulite" },
+                { title: "Diabetes Lifestyle Management", type: "Program", href: "#services", keywords: "diabetes hba1c blood sugar glycemic" },
+                { title: "Pre & Post Pregnancy Nutrition", type: "Program", href: "#services", keywords: "pregnancy prenatal postnatal lactation" },
+                { title: "Child Growth & Nutrition", type: "Program", href: "#services", keywords: "child kids immunity growth nutrition" },
+                { title: "Corporate Wellness Programs", type: "Program", href: "#services", keywords: "corporate wellness bmi camp office" },
+                { title: "Inside Nutrislims Clinic (Rajendra Nagar)", type: "Clinic", href: "#clinic-gallery", keywords: "clinic address photos indore jain temple oshin" },
+                { title: "Before & After Transformations & 5.0 ★ Reviews", type: "Reviews", href: "#testimonials", keywords: "before after transformation google reviews testimonials" },
+                { title: "Book Consultation / WhatsApp Slot", type: "Booking", href: "#appointment-booking", keywords: "book appointment consultation whatsapp phone" }
+            ];
 
-        // 1. Search recipes
-        recipesData.forEach(r => {
-            if (r.title.toLowerCase().includes(query) || r.category.includes(query)) {
-                matches.push({ title: r.title, type: "Recipe", target: "recipes-section" });
-            }
-        });
-
-        // 2. Search calculators tabs
-        calcTabs.forEach(tab => {
-            const text = tab.innerText.toLowerCase();
-            if (text.includes(query)) {
-                const dataCalc = tab.getAttribute('data-calc');
-                matches.push({ title: tab.innerText, type: "Calculator", target: "tools-section", detail: dataCalc });
-            }
-        });
-
-        // 3. Search services
-        const servicesList = ["Weight Management", "Diabetes Management", "PCOS Care", "Pregnancy Nutrition", "Child Nutrition", "Corporate Wellness"];
-        servicesList.forEach(s => {
-            if (s.toLowerCase().includes(query)) {
-                matches.push({ title: s, type: "Service Clinic", target: "home-section" });
-            }
-        });
-
-        if (matches.length > 0) {
-            searchDropdownResults.classList.add('active');
-            matches.forEach(item => {
-                const el = document.createElement('div');
-                el.className = 'search-res-item';
-                el.innerHTML = `<span class="category">${item.type}</span>${item.title}`;
-                
-                el.addEventListener('click', () => {
-                    playClick();
-                    globalSearchInput.value = '';
-                    searchDropdownResults.classList.remove('active');
-                    document.querySelector('.global-search-container').classList.remove('active');
-                    
-                    // Route to target section
-                    document.querySelector(`[data-target="${item.target}"]`).click();
-                    
-                    // If target calculator tab, switch to it
-                    if (item.detail) {
-                        const tabBtn = document.querySelector(`.sidebar-tab-btn[data-calc="${item.detail}"]`);
-                        if (tabBtn) tabBtn.click();
-                    }
-                });
-                
-                searchDropdownResults.appendChild(el);
+            searchableSections.forEach(item => {
+                if (item.title.toLowerCase().includes(query) || item.keywords.includes(query) || item.type.toLowerCase().includes(query)) {
+                    matches.push(item);
+                }
             });
-        } else {
-            searchDropdownResults.classList.remove('active');
-        }
-    });
 
-    // Close search dropdown on click outside
-    document.addEventListener('click', (e) => {
-        if (!e.target.closest('.global-search-container')) {
-            searchDropdownResults.classList.remove('active');
-        }
-    });
+            if (matches.length > 0) {
+                searchDropdownResults.classList.add('active');
+                matches.forEach(item => {
+                    const el = document.createElement('div');
+                    el.className = 'search-res-item';
+                    el.innerHTML = `<span class="category">${item.type}</span>${item.title}`;
+                    
+                    el.addEventListener('click', () => {
+                        playClick();
+                        globalSearchInput.value = '';
+                        searchDropdownResults.classList.remove('active');
+                        document.querySelector('.global-search-container')?.classList.remove('active');
+                        
+                        const homePage = document.getElementById('home-section');
+                        if (homePage) {
+                            appPages.forEach(p => p.classList.remove('active'));
+                            homePage.classList.add('active');
+                        }
+                        const targetEl = document.querySelector(item.href);
+                        if (targetEl) {
+                            targetEl.scrollIntoView({ behavior: 'smooth' });
+                        }
+                    });
+                    
+                    searchDropdownResults.appendChild(el);
+                });
+            } else {
+                searchDropdownResults.classList.remove('active');
+            }
+        });
+
+        // Close search dropdown on click outside
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.global-search-container')) {
+                searchDropdownResults.classList.remove('active');
+            }
+        });
+    }
 
     // ==========================================
     // 13. BOOKING FORM HANDLER & MODALS
@@ -2275,77 +2309,77 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (formWrapper) formWrapper.classList.remove('hidden');
             });
         }
-
-        // 6. Track Click-to-WhatsApp Conversions on all WhatsApp buttons
-        document.querySelectorAll('a[href*="wa.me"]').forEach(link => {
-            link.addEventListener('click', () => {
-                if (typeof gtag === 'function') {
-                    gtag('event', 'conversion', {
-                        'send_to': 'AW-17133704505/sck7CKGFpM4dELmq_uk_',
-                        'event_category': 'WhatsApp Lead',
-                        'event_label': link.getAttribute('href') || 'WhatsApp Consultation'
-                    });
-                    gtag('event', 'generate_lead', {
-                        'event_category': 'WhatsApp',
-                        'event_label': 'Dietitian Oshin WhatsApp'
-                    });
-                }
-                try {
-                    window.dataLayer = window.dataLayer || [];
-                    window.dataLayer.push({
-                        'event': 'nutrislims_conversion',
-                        'conversion_type': 'whatsapp_chat',
-                        'target': link.getAttribute('href')
-                    });
-                } catch (err) {}
-            });
-        });
-
-        // 7. Track Click-to-Call Conversions on all phone buttons
-        document.querySelectorAll('a[href^="tel:"]').forEach(link => {
-            link.addEventListener('click', () => {
-                if (typeof gtag === 'function') {
-                    gtag('event', 'conversion', {
-                        'send_to': 'AW-17133704505/sck7CKGFpM4dELmq_uk_',
-                        'event_category': 'Phone Call Lead',
-                        'event_label': link.getAttribute('href') || '07828149178'
-                    });
-                    gtag('event', 'generate_lead', {
-                        'event_category': 'Phone Call',
-                        'event_label': '07828149178'
-                    });
-                }
-                try {
-                    window.dataLayer = window.dataLayer || [];
-                    window.dataLayer.push({
-                        'event': 'nutrislims_conversion',
-                        'conversion_type': 'phone_call',
-                        'target': link.getAttribute('href')
-                    });
-                } catch (err) {}
-            });
-        });
-
-        // 8. Track Google Maps Clinic Direction Clicks
-        document.querySelectorAll('a[href*="maps.google.com"]').forEach(link => {
-            link.addEventListener('click', () => {
-                if (typeof gtag === 'function') {
-                    gtag('event', 'conversion', {
-                        'send_to': 'AW-17133704505/sck7CKGFpM4dELmq_uk_',
-                        'event_category': 'Clinic Directions',
-                        'event_label': 'Rajendra Nagar Clinic'
-                    });
-                }
-                try {
-                    window.dataLayer = window.dataLayer || [];
-                    window.dataLayer.push({
-                        'event': 'nutrislims_conversion',
-                        'conversion_type': 'maps_directions'
-                    });
-                } catch (err) {}
-            });
-        });
     }
+
+    // 6. Track Click-to-WhatsApp Conversions on all WhatsApp buttons
+    document.querySelectorAll('a[href*="wa.me"]').forEach(link => {
+        link.addEventListener('click', () => {
+            if (typeof gtag === 'function') {
+                gtag('event', 'conversion', {
+                    'send_to': 'AW-17133704505/sck7CKGFpM4dELmq_uk_',
+                    'event_category': 'WhatsApp Lead',
+                    'event_label': link.getAttribute('href') || 'WhatsApp Consultation'
+                });
+                gtag('event', 'generate_lead', {
+                    'event_category': 'WhatsApp',
+                    'event_label': 'Dietitian Oshin WhatsApp'
+                });
+            }
+            try {
+                window.dataLayer = window.dataLayer || [];
+                window.dataLayer.push({
+                    'event': 'nutrislims_conversion',
+                    'conversion_type': 'whatsapp_chat',
+                    'target': link.getAttribute('href')
+                });
+            } catch (err) {}
+        });
+    });
+
+    // 7. Track Click-to-Call Conversions on all phone buttons
+    document.querySelectorAll('a[href^="tel:"]').forEach(link => {
+        link.addEventListener('click', () => {
+            if (typeof gtag === 'function') {
+                gtag('event', 'conversion', {
+                    'send_to': 'AW-17133704505/sck7CKGFpM4dELmq_uk_',
+                    'event_category': 'Phone Call Lead',
+                    'event_label': link.getAttribute('href') || '07828149178'
+                });
+                gtag('event', 'generate_lead', {
+                    'event_category': 'Phone Call',
+                    'event_label': '07828149178'
+                });
+            }
+            try {
+                window.dataLayer = window.dataLayer || [];
+                window.dataLayer.push({
+                    'event': 'nutrislims_conversion',
+                    'conversion_type': 'phone_call',
+                    'target': link.getAttribute('href')
+                });
+            } catch (err) {}
+        });
+    });
+
+    // 8. Track Google Maps Clinic Direction Clicks
+    document.querySelectorAll('a[href*="maps.google.com"]').forEach(link => {
+        link.addEventListener('click', () => {
+            if (typeof gtag === 'function') {
+                gtag('event', 'conversion', {
+                    'send_to': 'AW-17133704505/sck7CKGFpM4dELmq_uk_',
+                    'event_category': 'Clinic Directions',
+                    'event_label': 'Rajendra Nagar Clinic'
+                });
+            }
+            try {
+                window.dataLayer = window.dataLayer || [];
+                window.dataLayer.push({
+                    'event': 'nutrislims_conversion',
+                    'conversion_type': 'maps_directions'
+                });
+            } catch (err) {}
+        });
+    });
 
     // Newsletter subscription handling
     const newsletterForm = document.getElementById('newsletter-form');
@@ -2384,11 +2418,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const virtualRoomModal = document.getElementById('virtual-room-modal');
     const roomCloseBtn = document.getElementById('room-close-btn');
 
-    // Trigger tele-health session mockup when booking complete
+    // Trigger tele-health session mockup when service card with data-service is clicked
     document.querySelectorAll('.srv-link').forEach(link => {
         link.addEventListener('click', () => {
-            playClick();
             const srv = link.getAttribute('data-service');
+            if (!srv) return; // Anchor links (<a href="#body-contouring">, <a href="#pcos-care">) navigate natively
+            playClick();
             showToast(`Loading telemedicine mockup for: ${srv}`, "info");
             
             setTimeout(() => {
@@ -2400,7 +2435,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    if (roomCloseBtn) {
+    if (roomCloseBtn && virtualRoomModal) {
         roomCloseBtn.addEventListener('click', () => {
             playClick();
             virtualRoomModal.classList.add('hidden');
