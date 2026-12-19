@@ -71,8 +71,11 @@ var CONFIG = {
     // Other Cities (Stop leaking Indore budget to outstation queries)
     "bhopal", "ujjain", "delhi", "mumbai", "pune", "bangalore", "jaipur", "ahmedabad",
 
-    // Generic non-dietitian clinic / cholesterol / DIY food queries (wasting budget)
+    // Generic non-dietitian clinic / cholesterol / DIY food / gym queries (wasting budget)
     "clinics near me", "best clinics near me", "cholesterol", "bad cholesterol", "reducing foods",
+    "aerobics", "anytime fitness", "tai chi", "workout", "exercise",
+    "acv moringa", "moringa", "upay", "kam karne", "postpartum",
+    "ayush", "ayurveda", "gut health", "theek karen", "sugar doctor",
 
     // Pills / Tablets / Products / Surgery — not clinic services
     "tablets", "capsules", "medicine", "powder", "juice",
