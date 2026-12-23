@@ -27,8 +27,9 @@ var CONFIG = {
   SPREADSHEET_URL: "https://docs.google.com/spreadsheets/d/1qfk-f61sTJI1Ynt9-4lM52jV9s5W05kZgbxbTr_Catg/edit",
   CAMPAIGN_NAME: "Sales-Search-1",
   DAILY_BUDGET_INR: 60.00,
-  MAX_CPC_BID_CAP: 4.00, // Hard INR 4.00 Max CPC guarantees 15-20 clicks/day on INR 60 budget
-  ENFORCE_MANUAL_CPC: true, // Forces Google to respect keyword bids and terminates automated ₹19.94 spikes
+  MAX_CPC_BID_CAP: 3.60, // Strict INR 3.60 bid cap (with +10% mobile = INR 3.96 max effective CPC) -> 15+ clicks/day on INR 60 budget
+  MOBILE_BID_MODIFIER: 1.10, // +10% mobile priority (keeps effective max CPC <= INR 3.96, under INR 4.00 ceiling)
+  ENFORCE_MANUAL_CPC: true, // Forces Google to respect keyword bids and terminates automated ₹19.94 - ₹72.01 spikes
 
   // ----------------------------------------------------------------
   // NEGATIVE INTENT SHIELD (V6 SUPERCHARGED — 130+ terms)
@@ -175,14 +176,15 @@ function main() {
   // 7. Autonomous Negative Keyword Pruner (ROAS Protector)
   var prunedCount = pruneWastedSearchQueries(ss);
 
-  // 8. Sync Performance & Patient Search Terms to Google Sheet
+  // 8. Sync Performance, Conversion Health & Sorted Patient Search Terms to Google Sheet
   if (ss) {
     syncSearchQueriesToSheet(ss);
     syncPerformanceToSheet(ss);
+    syncConversionAuditToSheet(ss);
     logOptimizationAction(
       ss, 
-      "V2 Engine Executed: Pruned " + prunedCount + " wasted terms, paused " + pausedBroadCount + 
-      " wasteful broad keywords, tiered bids on " + tunedKeywords + " keywords, mobile call priority boosted (+35%), clinic dayparting active."
+      "V2 Engine Executed: Pruned " + prunedCount + " new wasted terms, paused " + pausedBroadCount + 
+      " wasteful broad keywords, tiered bids on " + tunedKeywords + " keywords, mobile call priority boosted (+10%, max eff CPC <= ₹3.96), clinic dayparting active."
     );
   }
 
@@ -667,34 +669,34 @@ function enforceMaxCpcCap() {
 
     var isPcos = (adGroupName.indexOf("pcos") !== -1 || text.indexOf("pcos") !== -1 || text.indexOf("pcod") !== -1);
     
-    var targetCap = 2.00;
+    var targetCap = 1.80;
     if (isPcos) {
-      // 60% Priority to PCOS (Highest conversion, lowest cost)
+      // 60% Priority to PCOS (Highest historical efficiency, low CPC)
       if (matchType === "EXACT") {
-        targetCap = 4.00; // Top auction priority for exact local PCOS patients
+        targetCap = 3.60; // Max eff CPC on mobile (+10%) = INR 3.96
       } else if (matchType === "PHRASE") {
-        targetCap = 3.20; // High priority for targeted PCOS phrases
+        targetCap = 2.90; // Max eff CPC on mobile (+10%) = INR 3.19
       } else {
-        targetCap = 2.40;
+        targetCap = 2.10;
       }
     } else {
       // Weight Loss Group
       if (matchType === "EXACT") {
-        targetCap = 3.50; // Exact local clinic match
+        targetCap = 3.30; // Max eff CPC on mobile (+10%) = INR 3.63
       } else if (matchType === "PHRASE") {
         if (text.indexOf("indore") !== -1 || text.indexOf("rajendra nagar") !== -1 || 
             text.indexOf("near me") !== -1 || text.indexOf("clinic") !== -1) {
-          targetCap = 3.00; // Local geo-targeted phrase
+          targetCap = 2.80; // Local geo-targeted phrase (INR 3.08 max eff on mobile)
         } else {
-          targetCap = 2.20; // General phrase
+          targetCap = 2.00; // General phrase
         }
       } else {
-        targetCap = 1.80; // Legacy broad
+        targetCap = 1.50; // Legacy broad (strictly capped)
       }
     }
 
     var currentCpc = kw.bidding().getCpc();
-    if (currentCpc === null || currentCpc !== targetCap) {
+    if (currentCpc === null || Math.abs(currentCpc - targetCap) > 0.009) {
       try {
         kw.bidding().setCpc(targetCap);
         kwCount++;
@@ -703,12 +705,12 @@ function enforceMaxCpcCap() {
       }
     }
   }
-  Logger.log("10X Tiered Bidding Enforced on " + kwCount + " keywords (PCOS Exact: ₹4.00, Weight Exact: ₹3.50, Local Phrase: ₹3.00-₹3.20).");
+  Logger.log("10X Budget-Safe Tiered Bidding Enforced on " + kwCount + " keywords (PCOS Exact: ₹3.60, Weight Exact: ₹3.30, Local Phrase: ₹2.80-₹2.90; mobile +10% keeps eff CPC <= ₹3.96).");
   return kwCount;
 }
 
 /**
- * Boosts Mobile (+35%) to maximize phone calls & WhatsApp chats, reduces Desktop/Tablet (-40%)
+ * Boosts Mobile (+10%) so effective max CPC never exceeds ₹3.96 on a ₹60/day budget, reduces Desktop/Tablet (-40%)
  */
 function optimizeDeviceBids() {
   var campIter = AdsApp.campaigns().withCondition("Name = '" + CONFIG.CAMPAIGN_NAME + "'").get();
@@ -716,12 +718,13 @@ function optimizeDeviceBids() {
   var camp = campIter.next();
 
   try {
+    var mobileMod = CONFIG.MOBILE_BID_MODIFIER || 1.10;
     var platforms = camp.targeting().platforms().get();
     while (platforms.hasNext()) {
       var p = platforms.next();
       if (p.getName() === "HighEndMobile") {
-        p.setBidModifier(1.35); // +35% boost for mobile phones (direct callers & WhatsApp)
-        Logger.log("Mobile Call & WhatsApp Boost: Set +35% bid modifier.");
+        p.setBidModifier(mobileMod); // +10% boost keeps ₹3.60 * 1.10 = ₹3.96 max effective CPC
+        Logger.log("Mobile Call & WhatsApp Boost: Set +" + Math.round((mobileMod - 1) * 100) + "% bid modifier (budget-safe).");
       } else if (p.getName() === "Desktop") {
         p.setBidModifier(0.60); // -40% reduction on desktop
         Logger.log("Desktop Reduction: Set -40% bid modifier to conserve budget.");
@@ -773,6 +776,16 @@ function pruneWastedSearchQueries(ss) {
   if (!campIter.hasNext()) return 0;
   var camp = campIter.next();
 
+  // Retrieve existing campaign negative keywords so we only add & count genuinely NEW negatives
+  var existingCampaignNegs = {};
+  try {
+    var negIter = camp.negativeKeywords().get();
+    while (negIter.hasNext()) {
+      var nk = negIter.next().getText().toLowerCase().trim().replace(/^[\[\"]|[\]\"]$/g, "");
+      existingCampaignNegs[nk] = true;
+    }
+  } catch (eNeg) {}
+
   // Retrieve existing sheet negatives to prevent duplication
   var loggedNegatives = {};
   var negSheet = ss ? ss.getSheetByName("Negative_Keywords_Queue") : null;
@@ -797,7 +810,7 @@ function pruneWastedSearchQueries(ss) {
   while (rows.hasNext()) {
     var row = rows.next();
     var query = (row["Query"] || "").toLowerCase().trim();
-    var conversions = parseFloat(row["Conversions"] || "0");
+    var conversions = parseFloat(String(row["Conversions"] || "0").replace(/,/g, ""));
 
     var isWasted = false;
     for (var i = 0; i < CONFIG.WASTED_KEYWORDS.length; i++) {
@@ -811,11 +824,12 @@ function pruneWastedSearchQueries(ss) {
       try {
         var cleanQuery = query.replace(/[?!,;:\"\'\[\]]/g, "").trim();
         var words = cleanQuery.split(/\s+/).filter(Boolean);
-        // Google Ads enforces a maximum of 10 words per negative keyword
-        if (cleanQuery.length > 0 && words.length <= 10) {
+        // Skip if already present as campaign negative keyword; Google Ads enforces max 10 words
+        if (cleanQuery.length > 0 && words.length <= 10 && !existingCampaignNegs[cleanQuery]) {
           camp.createNegativeKeyword("[" + cleanQuery + "]");
+          existingCampaignNegs[cleanQuery] = true;
           prunedCount++;
-          Logger.log("Blocked wasted query: [" + cleanQuery + "]");
+          Logger.log("Blocked NEW wasted query: [" + cleanQuery + "]");
           
           if (negSheet && !loggedNegatives[cleanQuery]) {
             negSheet.appendRow([cleanQuery, CONFIG.CAMPAIGN_NAME, "AUTO_BLOCKED", new Date()]);
@@ -831,11 +845,15 @@ function pruneWastedSearchQueries(ss) {
 }
 
 /**
- * Extracts and syncs real patient search queries to 'Search_Queries' tab
+ * Extracts ALL real patient search queries (no alphabetical blind spot!),
+ * sorts in JS by Conversions DESC -> Cost DESC -> Clicks DESC -> Impressions DESC,
+ * and writes the top 250 highest-impact queries to 'Search_Queries' tab.
  */
 function syncSearchQueriesToSheet(ss) {
   var sheet = ss.getSheetByName("Search_Queries");
-  if (!sheet) return;
+  if (!sheet) {
+    sheet = ss.insertSheet("Search_Queries");
+  }
 
   var report = AdsApp.report(
     "SELECT Query, CampaignName, Clicks, Impressions, Cost, AverageCpc, Conversions " +
@@ -844,28 +862,125 @@ function syncSearchQueriesToSheet(ss) {
     "DURING LAST_30_DAYS"
   );
 
-  var rows = [["Patient Query", "Campaign", "Clicks", "Impressions", "Cost", "Avg CPC", "Conversions"]];
+  var collected = [];
   var iter = report.rows();
-  var count = 0;
-  while (iter.hasNext() && count < 50) {
+  while (iter.hasNext()) {
     var r = iter.next();
+    var clicks = parseFloat(String(r["Clicks"] || "0").replace(/,/g, "")) || 0;
+    var impressions = parseFloat(String(r["Impressions"] || "0").replace(/,/g, "")) || 0;
+    var cost = parseFloat(String(r["Cost"] || "0").replace(/,/g, "")) || 0;
+    var avgCpc = parseFloat(String(r["AverageCpc"] || "0").replace(/,/g, "")) || 0;
+    var conversions = parseFloat(String(r["Conversions"] || "0").replace(/,/g, "")) || 0;
+    collected.push({
+      query: r["Query"] || "",
+      campaign: r["CampaignName"] || CONFIG.CAMPAIGN_NAME,
+      clicks: clicks,
+      impressions: impressions,
+      cost: cost,
+      avgCpc: avgCpc,
+      conversions: conversions
+    });
+  }
+
+  // Sort by highest impact so C-Z queries (dietitian, indore, nutrislims, pcos, weight loss clinic)
+  // are never truncated behind A-B alphabetical entries.
+  collected.sort(function(a, b) {
+    if (b.conversions !== a.conversions) return b.conversions - a.conversions;
+    if (b.cost !== a.cost) return b.cost - a.cost;
+    if (b.clicks !== a.clicks) return b.clicks - a.clicks;
+    if (b.impressions !== a.impressions) return b.impressions - a.impressions;
+    return a.query.localeCompare(b.query);
+  });
+
+  var rows = [["Patient Query", "Campaign", "Clicks", "Impressions", "Cost (INR)", "Avg CPC (INR)", "Conversions", "CPA (INR)"]];
+  var maxRows = Math.min(collected.length, 250);
+  for (var i = 0; i < maxRows; i++) {
+    var item = collected[i];
+    var cpa = item.conversions > 0 ? (item.cost / item.conversions).toFixed(2) : "";
     rows.push([
-      r["Query"],
-      r["CampaignName"],
-      r["Clicks"],
-      r["Impressions"],
-      r["Cost"],
-      r["AverageCpc"],
-      r["Conversions"]
+      item.query,
+      item.campaign,
+      item.clicks,
+      item.impressions,
+      Number(item.cost.toFixed(2)),
+      Number(item.avgCpc.toFixed(2)),
+      item.conversions,
+      cpa
     ]);
-    count++;
   }
 
   if (rows.length > 1) {
     sheet.clearContents();
     sheet.getRange(1, 1, rows.length, rows[0].length).setValues(rows);
-    Logger.log("Synced " + (rows.length - 1) + " patient search queries to Google Sheet.");
+    Logger.log("Synced top " + (rows.length - 1) + " of " + collected.length + " patient search queries (sorted by Conv/Cost/Clicks) to Google Sheet.");
   }
+}
+
+/**
+ * Syncs multi-timeframe conversion health metrics & budget utilization to 'Conversions_Audit' tab
+ */
+function syncConversionAuditToSheet(ss) {
+  var sheet = ss.getSheetByName("Conversions_Audit");
+  if (!sheet) {
+    sheet = ss.insertSheet("Conversions_Audit");
+  }
+
+  var campIter = AdsApp.campaigns().withCondition("Status IN ['ENABLED', 'PAUSED']").get();
+  var rows = [[
+    "Synced At", "Campaign", "Status", "Bidding Strategy", "Daily Budget (INR)",
+    "Timeframe", "Impressions", "Clicks", "CTR %", "Spend (INR)", "Budget Util %",
+    "Avg CPC (INR)", "Conversions", "CVR %", "CPA (INR)"
+  ]];
+
+  var ranges = [
+    { key: "TODAY", days: 1 },
+    { key: "LAST_7_DAYS", days: 7 },
+    { key: "LAST_30_DAYS", days: 30 },
+    { key: "ALL_TIME", days: 0 }
+  ];
+  var now = new Date();
+
+  while (campIter.hasNext()) {
+    var c = campIter.next();
+    var dailyBudget = c.getBudget() ? c.getBudget().getAmount() : 0;
+    var stratType = "";
+    try { stratType = c.bidding().getStrategyType(); } catch (e) {}
+
+    for (var i = 0; i < ranges.length; i++) {
+      var rng = ranges[i];
+      var s = c.getStatsFor(rng.key);
+      var impr = s.getImpressions();
+      var clicks = s.getClicks();
+      var cost = s.getCost();
+      var conv = s.getConversions();
+      var ctr = impr > 0 ? (clicks / impr * 100) : 0;
+      var cvr = clicks > 0 ? (conv / clicks * 100) : 0;
+      var cpa = conv > 0 ? (cost / conv) : 0;
+      var util = (rng.days > 0 && dailyBudget > 0) ? (cost / (dailyBudget * rng.days) * 100) : 0;
+
+      rows.push([
+        now,
+        c.getName(),
+        c.isPaused() ? "PAUSED" : "ENABLED",
+        stratType,
+        dailyBudget,
+        rng.key,
+        impr,
+        clicks,
+        Number(ctr.toFixed(2)),
+        Number(cost.toFixed(2)),
+        rng.days > 0 ? Number(util.toFixed(1)) : "",
+        Number(s.getAverageCpc().toFixed(2)),
+        conv,
+        Number(cvr.toFixed(2)),
+        conv > 0 ? Number(cpa.toFixed(2)) : ""
+      ]);
+    }
+  }
+
+  sheet.clearContents();
+  sheet.getRange(1, 1, rows.length, rows[0].length).setValues(rows);
+  Logger.log("Synced Conversions_Audit tab (" + (rows.length - 1) + " rows) to Google Sheet.");
 }
 
 /**

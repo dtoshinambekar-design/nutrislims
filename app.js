@@ -2212,8 +2212,125 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ==========================================
-    // 13. BOOKING FORM HANDLER & MODALS
+    // 13. BOOKING FORM HANDLER, CONVERSION TRACKING & MODALS
     // ==========================================
+    // Google Ads Account: AW-17133704505
+    // Centralized 4-label conversion split config.
+    // Replace the placeholder/fallback labels below with each dedicated Conversion Action
+    // label created in Google Ads -> Goals -> Conversions -> Tag setup.
+    // Until dedicated labels are pasted in:
+    //  - Booking Form, WhatsApp & Phone use the verified Primary label (sck7CKGFpM4dELmq_uk_)
+    //    with INR currency + differentiated lead values + Enhanced Conversions user_data.
+    //  - Maps/Reviews Directions clicks are DECOUPLED from the Primary label so location/review
+    //    browsers stop inflating CVR & wasting the ₹60/day budget; paste a Secondary label below
+    //    to observe them separately without affecting bidding.
+    const GOOGLE_ADS_CONVERSION_CONFIG = {
+        accountId: 'AW-17133704505',
+        currency: 'INR',
+        actions: {
+            bookingForm: {
+                sendTo: 'AW-17133704505/sck7CKGFpM4dELmq_uk_', // Replace with dedicated 'Appointment Form Submit' Primary label
+                value: 500.0,
+                eventCategory: 'Appointment Form Lead'
+            },
+            whatsapp: {
+                sendTo: 'AW-17133704505/sck7CKGFpM4dELmq_uk_', // Replace with dedicated 'WhatsApp Chat Click' Primary label
+                value: 200.0,
+                eventCategory: 'WhatsApp Lead'
+            },
+            phoneCall: {
+                sendTo: 'AW-17133704505/sck7CKGFpM4dELmq_uk_', // Replace with dedicated 'Phone Call Click' Primary label
+                value: 300.0,
+                eventCategory: 'Phone Call Lead'
+            },
+            mapsDirections: {
+                sendTo: '', // Paste dedicated 'Clinic Directions (Secondary)' label here to track without affecting bidding
+                value: 0.0,
+                eventCategory: 'Clinic Directions'
+            }
+        }
+    };
+
+    function normalizeIndianPhoneE164(rawPhone) {
+        const digits = String(rawPhone || '').replace(/\D/g, '');
+        if (digits.length === 10) return '+91' + digits;
+        if (digits.length === 11 && digits.startsWith('0')) return '+91' + digits.slice(1);
+        if (digits.length === 12 && digits.startsWith('91')) return '+' + digits;
+        return '';
+    }
+
+    function trackGoogleAdsConversion(actionKey, meta = {}) {
+        const action = GOOGLE_ADS_CONVERSION_CONFIG.actions[actionKey];
+        if (!action) return;
+
+        // 1. Enhanced Conversions user_data (when patient phone/name are provided)
+        if (meta.phone && typeof gtag === 'function') {
+            const e164Phone = normalizeIndianPhoneE164(meta.phone);
+            if (e164Phone) {
+                const userData = { phone_number: e164Phone };
+                if (meta.name) {
+                    const parts = String(meta.name).trim().split(/\s+/);
+                    userData.address = {
+                        first_name: parts[0],
+                        ...(parts.length > 1 ? { last_name: parts.slice(1).join(' ') } : {}),
+                        country: 'IN'
+                    };
+                }
+                gtag('set', 'user_data', userData);
+            }
+        }
+
+        // 2. Fire Google Ads conversion ONLY if a valid send_to label is configured
+        if (action.sendTo && typeof gtag === 'function') {
+            const payload = {
+                'send_to': action.sendTo,
+                'value': action.value,
+                'currency': GOOGLE_ADS_CONVERSION_CONFIG.currency,
+                'event_category': action.eventCategory,
+                'event_label': meta.label || actionKey,
+                'transport_type': 'beacon'
+            };
+            if (meta.transactionId) {
+                payload.transaction_id = meta.transactionId;
+            }
+            gtag('event', 'conversion', payload);
+        }
+
+        // 3. Secondary semantic event for GA4 / diagnostics (only lead actions fire generate_lead)
+        if (typeof gtag === 'function' && actionKey !== 'mapsDirections') {
+            const leadPayload = {
+                'event_category': action.eventCategory,
+                'event_label': meta.label || actionKey,
+                'value': action.value,
+                'currency': GOOGLE_ADS_CONVERSION_CONFIG.currency
+            };
+            if (meta.transactionId) {
+                leadPayload.transaction_id = meta.transactionId;
+            }
+            gtag('event', 'generate_lead', leadPayload);
+        } else if (typeof gtag === 'function' && actionKey === 'mapsDirections') {
+            gtag('event', 'clinic_directions_click', {
+                'event_category': action.eventCategory,
+                'event_label': meta.label || 'Rajendra Nagar Clinic',
+                'currency': GOOGLE_ADS_CONVERSION_CONFIG.currency
+            });
+        }
+
+        // 4. Unified dataLayer event (for GTM / QA verification)
+        try {
+            window.dataLayer = window.dataLayer || [];
+            window.dataLayer.push({
+                'event': 'nutrislims_conversion',
+                'conversion_type': actionKey,
+                'send_to': action.sendTo || null,
+                'value': action.value,
+                'currency': GOOGLE_ADS_CONVERSION_CONFIG.currency,
+                ...(meta.transactionId ? { 'booking_id': meta.transactionId } : {}),
+                ...(meta.program ? { 'program': meta.program } : {}),
+                ...(meta.target ? { 'target': meta.target } : {})
+            });
+        } catch (err) {}
+    }
 
     if (clinicBookingForm) {
         clinicBookingForm.addEventListener('submit', (e) => {
@@ -2237,31 +2354,14 @@ document.addEventListener('DOMContentLoaded', () => {
             );
             const waUrl = `https://wa.me/917828149178?text=${waMessage}`;
 
-            // 2. Google Ads Conversion Tracking Trigger
-            if (typeof gtag === 'function') {
-                gtag('event', 'conversion', {
-                    'send_to': 'AW-17133704505/sck7CKGFpM4dELmq_uk_',
-                    'event_category': 'Appointment Form Lead',
-                    'event_label': program,
-                    'transaction_id': bookingId,
-                    'value': 1.0
-                });
-                gtag('event', 'generate_lead', {
-                    'event_category': 'Appointments',
-                    'event_label': program,
-                    'transaction_id': bookingId,
-                    'value': 1.0
-                });
-            }
-            try {
-                window.dataLayer = window.dataLayer || [];
-                window.dataLayer.push({
-                    'event': 'nutrislims_conversion',
-                    'conversion_type': 'appointment_booking',
-                    'booking_id': bookingId,
-                    'program': program
-                });
-            } catch (err) {}
+            // 2. Google Ads Conversion Tracking + Enhanced Conversions (E.164 phone)
+            trackGoogleAdsConversion('bookingForm', {
+                name,
+                phone,
+                program,
+                label: program,
+                transactionId: bookingId
+            });
 
             // 3. Local Backup Storage
             try {
@@ -2311,73 +2411,34 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // 6. Track Click-to-WhatsApp Conversions on all WhatsApp buttons
+    // 6. Track Click-to-WhatsApp Conversions on all WhatsApp buttons (skip booking receipt button to avoid double-counting)
     document.querySelectorAll('a[href*="wa.me"]').forEach(link => {
+        if (link.id === 'receipt-wa-btn') return;
         link.addEventListener('click', () => {
-            if (typeof gtag === 'function') {
-                gtag('event', 'conversion', {
-                    'send_to': 'AW-17133704505/sck7CKGFpM4dELmq_uk_',
-                    'event_category': 'WhatsApp Lead',
-                    'event_label': link.getAttribute('href') || 'WhatsApp Consultation'
-                });
-                gtag('event', 'generate_lead', {
-                    'event_category': 'WhatsApp',
-                    'event_label': 'Dietitian Oshin WhatsApp'
-                });
-            }
-            try {
-                window.dataLayer = window.dataLayer || [];
-                window.dataLayer.push({
-                    'event': 'nutrislims_conversion',
-                    'conversion_type': 'whatsapp_chat',
-                    'target': link.getAttribute('href')
-                });
-            } catch (err) {}
+            trackGoogleAdsConversion('whatsapp', {
+                label: link.getAttribute('href') || 'WhatsApp Consultation',
+                target: link.getAttribute('href')
+            });
         });
     });
 
     // 7. Track Click-to-Call Conversions on all phone buttons
     document.querySelectorAll('a[href^="tel:"]').forEach(link => {
         link.addEventListener('click', () => {
-            if (typeof gtag === 'function') {
-                gtag('event', 'conversion', {
-                    'send_to': 'AW-17133704505/sck7CKGFpM4dELmq_uk_',
-                    'event_category': 'Phone Call Lead',
-                    'event_label': link.getAttribute('href') || '07828149178'
-                });
-                gtag('event', 'generate_lead', {
-                    'event_category': 'Phone Call',
-                    'event_label': '07828149178'
-                });
-            }
-            try {
-                window.dataLayer = window.dataLayer || [];
-                window.dataLayer.push({
-                    'event': 'nutrislims_conversion',
-                    'conversion_type': 'phone_call',
-                    'target': link.getAttribute('href')
-                });
-            } catch (err) {}
+            trackGoogleAdsConversion('phoneCall', {
+                label: link.getAttribute('href') || '07828149178',
+                target: link.getAttribute('href')
+            });
         });
     });
 
-    // 8. Track Google Maps Clinic Direction Clicks
+    // 8. Track Google Maps Clinic Direction Clicks (decoupled from Primary conversion label until Secondary label is set)
     document.querySelectorAll('a[href*="maps.google.com"]').forEach(link => {
         link.addEventListener('click', () => {
-            if (typeof gtag === 'function') {
-                gtag('event', 'conversion', {
-                    'send_to': 'AW-17133704505/sck7CKGFpM4dELmq_uk_',
-                    'event_category': 'Clinic Directions',
-                    'event_label': 'Rajendra Nagar Clinic'
-                });
-            }
-            try {
-                window.dataLayer = window.dataLayer || [];
-                window.dataLayer.push({
-                    'event': 'nutrislims_conversion',
-                    'conversion_type': 'maps_directions'
-                });
-            } catch (err) {}
+            trackGoogleAdsConversion('mapsDirections', {
+                label: 'Rajendra Nagar Clinic',
+                target: link.getAttribute('href')
+            });
         });
     });
 
