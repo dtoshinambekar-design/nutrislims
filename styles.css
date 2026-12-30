@@ -5303,6 +5303,13 @@ body.dark-mode .receipt-row strong {
   z-index: 99 !important;
 }
 
+@media (max-width: 768px) {
+  .floating-triggers-hub {
+    bottom: 84px !important;
+    right: 16px !important;
+  }
+}
+
 /* ==========================================================================
    SUPER-PREMIUM v3.3.0: GOOGLE MY BUSINESS, MAPS & REAL DIETITIAN PHOTO
    ========================================================================== */
