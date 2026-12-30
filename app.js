@@ -2259,9 +2259,76 @@ document.addEventListener('DOMContentLoaded', () => {
         return '';
     }
 
+    // Capture Google Ads ValueTrack / UTM attribution parameters on landing (zero UI impact)
+    const ATTRIBUTION_KEY = 'nutrislims_ad_attr';
+    function captureAdAttribution() {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const keys = ['gclid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'matchtype', 'network', 'device', 'placement'];
+            const found = {};
+            let hasAny = false;
+            keys.forEach(k => {
+                const v = params.get(k);
+                if (v) {
+                    found[k] = v;
+                    hasAny = true;
+                }
+            });
+            if (hasAny) {
+                found.landing_ts = new Date().toISOString();
+                found.landing_path = window.location.pathname;
+                sessionStorage.setItem(ATTRIBUTION_KEY, JSON.stringify(found));
+                return found;
+            }
+            const stored = sessionStorage.getItem(ATTRIBUTION_KEY);
+            return stored ? JSON.parse(stored) : {};
+        } catch (err) {
+            return {};
+        }
+    }
+    const AD_ATTRIBUTION = captureAdAttribution();
+
+    function getLeadSourceTag() {
+        if (!AD_ATTRIBUTION || Object.keys(AD_ATTRIBUTION).length === 0) return '';
+        const net = (AD_ATTRIBUTION.network || '').toLowerCase();
+        const kw = AD_ATTRIBUTION.utm_term ? `:${AD_ATTRIBUTION.utm_term.slice(0, 20)}` : '';
+        if (net === 'g') return `[Ref:GS${kw}]`;
+        if (net === 's') return `[Ref:SP${kw}]`;
+        if (net === 'd') return `[Ref:GD${kw}]`;
+        if (AD_ATTRIBUTION.gclid) return `[Ref:GA${kw}]`;
+        return '';
+    }
+
+    // Enrich outgoing WhatsApp links with subtle source ref tag when visitor came from Google Ads
+    const __sourceRefTag = getLeadSourceTag();
+    if (__sourceRefTag) {
+        document.querySelectorAll('a[href*="wa.me"]').forEach(link => {
+            if (link.id === 'receipt-wa-btn') return;
+            const rawHref = link.getAttribute('href') || '';
+            if (rawHref.includes('text=') && !rawHref.includes(encodeURIComponent('[Ref:'))) {
+                link.setAttribute('href', rawHref + encodeURIComponent(' ' + __sourceRefTag));
+            }
+        });
+    }
+
     function trackGoogleAdsConversion(actionKey, meta = {}) {
         const action = GOOGLE_ADS_CONVERSION_CONFIG.actions[actionKey];
         if (!action) return;
+
+        // 0. Log local attribution snapshot for QA / debugging
+        try {
+            const logs = JSON.parse(localStorage.getItem('nutrislims_attribution_log') || '[]');
+            logs.push({
+                ts: new Date().toISOString(),
+                action: actionKey,
+                value: action.value,
+                label: meta.label || actionKey,
+                ref: __sourceRefTag || 'ORG',
+                attr: AD_ATTRIBUTION
+            });
+            if (logs.length > 100) logs.splice(0, logs.length - 100);
+            localStorage.setItem('nutrislims_attribution_log', JSON.stringify(logs));
+        } catch (err) {}
 
         // 1. Enhanced Conversions user_data (when patient phone/name are provided)
         if (meta.phone && typeof gtag === 'function') {
@@ -2343,6 +2410,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const bookingId = '#NUTRI-' + Math.floor(1000 + Math.random() * 9000);
             
             // 1. Prepare Structured WhatsApp Message
+            const sourceLabel = __sourceRefTag ? `Google Ads ${__sourceRefTag}` : 'Website Direct / Organic';
             const waMessage = encodeURIComponent(
                 `*New Clinic Consultation Request*\n` +
                 `🔖 *Booking ID:* ${bookingId}\n` +
@@ -2350,7 +2418,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 `📞 *WhatsApp Number:* ${phone}\n` +
                 `🎯 *Health Program:* ${program}\n` +
                 `📍 *Clinic:* Nutrislims, 1st Floor B, 109, Rajendra Nagar Main Rd, Indore\n` +
-                `🌐 *Source:* Google Ads Verified Booking`
+                `🌐 *Source:* ${sourceLabel}`
             );
             const waUrl = `https://wa.me/917828149178?text=${waMessage}`;
 

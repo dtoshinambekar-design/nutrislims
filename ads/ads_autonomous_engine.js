@@ -27,9 +27,10 @@ var CONFIG = {
   SPREADSHEET_URL: "https://docs.google.com/spreadsheets/d/1qfk-f61sTJI1Ynt9-4lM52jV9s5W05kZgbxbTr_Catg/edit",
   CAMPAIGN_NAME: "Sales-Search-1",
   DAILY_BUDGET_INR: 60.00,
-  MAX_CPC_BID_CAP: 3.60, // Strict INR 3.60 bid cap (with +10% mobile = INR 3.96 max effective CPC) -> 15+ clicks/day on INR 60 budget
-  MOBILE_BID_MODIFIER: 1.10, // +10% mobile priority (keeps effective max CPC <= INR 3.96, under INR 4.00 ceiling)
-  ENFORCE_MANUAL_CPC: true, // Forces Google to respect keyword bids and terminates automated ₹19.94 - ₹72.01 spikes
+  MAX_CPC_BID_CAP: 6.50, // 3-Day Search-Only Data Collection Test (Dec 30 - Jan 2): win real Indore Search auctions under strict INR 60/day cap
+  MOBILE_BID_MODIFIER: 1.10, // +10% mobile priority (keeps max effective CPC <= INR 7.15 on exact, <= INR 6.38 on phrase)
+  ENFORCE_MANUAL_CPC: true, // Forces Google to respect keyword bids and prevents automated ₹28-₹72 spikes
+  EXPERIMENT_MODE: "OPTION_C_SEARCH_DATA_COLLECTION_DEC30_JAN02",
 
   // ----------------------------------------------------------------
   // NEGATIVE INTENT SHIELD (V6 SUPERCHARGED — 130+ terms)
@@ -73,9 +74,10 @@ var CONFIG = {
     "bhopal", "ujjain", "delhi", "mumbai", "pune", "bangalore", "jaipur", "ahmedabad",
 
     // Generic non-dietitian clinic / cholesterol / DIY food / gym queries (wasting budget)
-    "clinics near me", "best clinics near me", "cholesterol", "bad cholesterol", "reducing foods",
-    "aerobics", "anytime fitness", "tai chi", "workout", "exercise",
-    "acv moringa", "moringa", "upay", "kam karne", "postpartum",
+    "clinics near me", "best clinics near me", "private clinic near me", "cholesterol", "bad cholesterol", "reducing foods",
+    "aerobics", "anytime fitness", "gym near me", "ladies gym", "tai chi", "workout", "exercise",
+    "acv moringa", "moringa", "upay", "kam karne", "postpartum", "body composition test",
+    "how to reduce", "how to remove fat", "how to become skinny", "sugar mein gud", "vate kam karna",
     "ayush", "ayurveda", "gut health", "theek karen", "sugar doctor",
 
     // Pills / Tablets / Products / Surgery — not clinic services
@@ -176,15 +178,25 @@ function main() {
   // 7. Autonomous Negative Keyword Pruner (ROAS Protector)
   var prunedCount = pruneWastedSearchQueries(ss);
 
-  // 8. Sync Performance, Conversion Health & Sorted Patient Search Terms to Google Sheet
+  // 8. FULL DATA WAREHOUSE SYNC (9+ Tabs) for 3-Day Search Test & January 2027 ROAS Roadmap
   if (ss) {
-    syncSearchQueriesToSheet(ss);
-    syncPerformanceToSheet(ss);
-    syncConversionAuditToSheet(ss);
+    pauseEmptyLegacyAdGroup();
+    runSafeSync("Search_Queries", function() { syncSearchQueriesToSheet(ss); });
+    runSafeSync("Campaigns_Data", function() { syncPerformanceToSheet(ss); });
+    runSafeSync("Conversions_Audit", function() { syncConversionAuditToSheet(ss); });
+    runSafeSync("Daily_Network_Split", function() { syncDailyNetworkSplitToSheet(ss); });
+    runSafeSync("Keywords_Live", function() { syncKeywordsLiveToSheet(ss); });
+    runSafeSync("Placements_Audit", function() { syncPlacementsAuditToSheet(ss); });
+    runSafeSync("Conversion_Actions_Audit", function() { syncConversionActionsAuditToSheet(ss); });
+    runSafeSync("Demographics_Audit", function() { syncDemographicsAuditToSheet(ss); });
+    runSafeSync("Hourly_Day_Audit", function() { syncHourlyDayAuditToSheet(ss); });
+    runSafeSync("Call_Details_Audit", function() { syncCallDetailsAuditToSheet(ss); });
+    runSafeSync("Assets_Audit", function() { syncAssetsAuditToSheet(ss); });
+    runSafeSync("Geo_Audit", function() { syncGeoAuditToSheet(ss); });
     logOptimizationAction(
-      ss, 
-      "V2 Engine Executed: Pruned " + prunedCount + " new wasted terms, paused " + pausedBroadCount + 
-      " wasteful broad keywords, tiered bids on " + tunedKeywords + " keywords, mobile call priority boosted (+10%, max eff CPC <= ₹3.96), clinic dayparting active."
+      ss,
+      "V3 Data Collection Engine (" + CONFIG.EXPERIMENT_MODE + "): Pruned " + prunedCount + " new wasted terms, paused " + pausedBroadCount +
+      " broad keywords, tiered Search-test bids on " + tunedKeywords + " keywords (Exact ₹6.50 / Phrase ₹5.50-₹5.80 / Broad ₹1.50; mobile +10%), synced 12 telemetry tabs."
     );
   }
 
@@ -669,29 +681,29 @@ function enforceMaxCpcCap() {
 
     var isPcos = (adGroupName.indexOf("pcos") !== -1 || text.indexOf("pcos") !== -1 || text.indexOf("pcod") !== -1);
     
-    var targetCap = 1.80;
+    var targetCap = 1.50;
     if (isPcos) {
-      // 60% Priority to PCOS (Highest historical efficiency, low CPC)
+      // 3-Day Search Test: competitive bids to win real Indore Search auctions under INR 60/day cap
       if (matchType === "EXACT") {
-        targetCap = 3.60; // Max eff CPC on mobile (+10%) = INR 3.96
+        targetCap = 6.50; // Max eff CPC on mobile (+10%) = INR 7.15
       } else if (matchType === "PHRASE") {
-        targetCap = 2.90; // Max eff CPC on mobile (+10%) = INR 3.19
+        targetCap = 5.80; // Max eff CPC on mobile (+10%) = INR 6.38
       } else {
-        targetCap = 2.10;
+        targetCap = 1.50; // Keep legacy broad starved
       }
     } else {
       // Weight Loss Group
       if (matchType === "EXACT") {
-        targetCap = 3.30; // Max eff CPC on mobile (+10%) = INR 3.63
+        targetCap = 6.50; // Max eff CPC on mobile (+10%) = INR 7.15
       } else if (matchType === "PHRASE") {
         if (text.indexOf("indore") !== -1 || text.indexOf("rajendra nagar") !== -1 || 
             text.indexOf("near me") !== -1 || text.indexOf("clinic") !== -1) {
-          targetCap = 2.80; // Local geo-targeted phrase (INR 3.08 max eff on mobile)
+          targetCap = 5.50; // Local geo-targeted phrase (INR 6.05 max eff on mobile)
         } else {
-          targetCap = 2.00; // General phrase
+          targetCap = 3.50; // General phrase
         }
       } else {
-        targetCap = 1.50; // Legacy broad (strictly capped)
+        targetCap = 1.50; // Legacy broad (strictly starved)
       }
     }
 
@@ -705,7 +717,7 @@ function enforceMaxCpcCap() {
       }
     }
   }
-  Logger.log("10X Budget-Safe Tiered Bidding Enforced on " + kwCount + " keywords (PCOS Exact: ₹3.60, Weight Exact: ₹3.30, Local Phrase: ₹2.80-₹2.90; mobile +10% keeps eff CPC <= ₹3.96).");
+  Logger.log("V3 Search-Test Tiered Bidding Enforced on " + kwCount + " keywords (Exact: ₹6.50, PCOS Phrase: ₹5.80, Weight Local Phrase: ₹5.50, Broad: ₹1.50; mobile +10%).");
   return kwCount;
 }
 
@@ -856,30 +868,35 @@ function syncSearchQueriesToSheet(ss) {
   }
 
   var report = AdsApp.report(
-    "SELECT Query, CampaignName, Clicks, Impressions, Cost, AverageCpc, Conversions " +
-    "FROM SEARCH_QUERY_PERFORMANCE_REPORT " +
-    "WHERE CampaignName = '" + CONFIG.CAMPAIGN_NAME + "' " +
-    "DURING LAST_30_DAYS"
+    "SELECT ad_group.name, search_term_view.search_term, search_term_view.status, " +
+    "metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions " +
+    "FROM search_term_view " +
+    "WHERE campaign.name = '" + CONFIG.CAMPAIGN_NAME + "' AND segments.date DURING LAST_30_DAYS"
   );
 
-  var collected = [];
+  // Aggregate by (search_term + ad_group) so we know total 30d impact + which ad group triggered it
+  var agg = {};
   var iter = report.rows();
   while (iter.hasNext()) {
     var r = iter.next();
-    var clicks = parseFloat(String(r["Clicks"] || "0").replace(/,/g, "")) || 0;
-    var impressions = parseFloat(String(r["Impressions"] || "0").replace(/,/g, "")) || 0;
-    var cost = parseFloat(String(r["Cost"] || "0").replace(/,/g, "")) || 0;
-    var avgCpc = parseFloat(String(r["AverageCpc"] || "0").replace(/,/g, "")) || 0;
-    var conversions = parseFloat(String(r["Conversions"] || "0").replace(/,/g, "")) || 0;
-    collected.push({
-      query: r["Query"] || "",
-      campaign: r["CampaignName"] || CONFIG.CAMPAIGN_NAME,
-      clicks: clicks,
-      impressions: impressions,
-      cost: cost,
-      avgCpc: avgCpc,
-      conversions: conversions
-    });
+    var term = r["search_term_view.search_term"] || "";
+    var ag = r["ad_group.name"] || "";
+    var st = r["search_term_view.status"] || "";
+    var key = ag + "||" + term.toLowerCase();
+    if (!agg[key]) {
+      agg[key] = { query: term, adGroup: ag, status: st, clicks: 0, impressions: 0, cost: 0, conversions: 0 };
+    }
+    agg[key].clicks += toNum(r["metrics.clicks"]);
+    agg[key].impressions += toNum(r["metrics.impressions"]);
+    agg[key].cost += microsToInr(r["metrics.cost_micros"]);
+    agg[key].conversions += toNum(r["metrics.conversions"]);
+  }
+
+  var collected = [];
+  for (var k in agg) {
+    var o = agg[k];
+    o.avgCpc = o.clicks > 0 ? o.cost / o.clicks : 0;
+    collected.push(o);
   }
 
   // Sort by highest impact so C-Z queries (dietitian, indore, nutrislims, pcos, weight loss clinic)
@@ -892,32 +909,33 @@ function syncSearchQueriesToSheet(ss) {
     return a.query.localeCompare(b.query);
   });
 
-  var rows = [["Patient Query", "Campaign", "Clicks", "Impressions", "Cost (INR)", "Avg CPC (INR)", "Conversions", "CPA (INR)"]];
+  var rows = [["Patient Query", "Ad Group", "Clicks", "Impressions", "Cost (INR)", "Avg CPC (INR)", "Conversions", "CPA (INR)", "Status"]];
   var maxRows = Math.min(collected.length, 250);
   for (var i = 0; i < maxRows; i++) {
     var item = collected[i];
     var cpa = item.conversions > 0 ? (item.cost / item.conversions).toFixed(2) : "";
     rows.push([
       item.query,
-      item.campaign,
+      item.adGroup,
       item.clicks,
       item.impressions,
       Number(item.cost.toFixed(2)),
       Number(item.avgCpc.toFixed(2)),
       item.conversions,
-      cpa
+      cpa,
+      item.status
     ]);
   }
 
   if (rows.length > 1) {
     sheet.clearContents();
     sheet.getRange(1, 1, rows.length, rows[0].length).setValues(rows);
-    Logger.log("Synced top " + (rows.length - 1) + " of " + collected.length + " patient search queries (sorted by Conv/Cost/Clicks) to Google Sheet.");
+    Logger.log("Synced top " + (rows.length - 1) + " of " + collected.length + " patient search queries (with Ad Group + Status, sorted by Conv/Cost/Clicks) to Google Sheet.");
   }
 }
 
 /**
- * Syncs multi-timeframe conversion health metrics & budget utilization to 'Conversions_Audit' tab
+ * Syncs multi-timeframe conversion health metrics, budget utilization & Search Impression Share to 'Conversions_Audit' tab
  */
 function syncConversionAuditToSheet(ss) {
   var sheet = ss.getSheetByName("Conversions_Audit");
@@ -929,12 +947,15 @@ function syncConversionAuditToSheet(ss) {
   var rows = [[
     "Synced At", "Campaign", "Status", "Bidding Strategy", "Daily Budget (INR)",
     "Timeframe", "Impressions", "Clicks", "CTR %", "Spend (INR)", "Budget Util %",
-    "Avg CPC (INR)", "Conversions", "CVR %", "CPA (INR)"
+    "Avg CPC (INR)", "Conversions", "CVR %", "CPA (INR)",
+    "Search IS", "Lost IS (Budget)", "Lost IS (Rank)"
   ]];
 
   var ranges = [
     { key: "TODAY", days: 1 },
+    { key: "YESTERDAY", days: 1 },
     { key: "LAST_7_DAYS", days: 7 },
+    { key: "LAST_14_DAYS", days: 14 },
     { key: "LAST_30_DAYS", days: 30 },
     { key: "ALL_TIME", days: 0 }
   ];
@@ -945,6 +966,27 @@ function syncConversionAuditToSheet(ss) {
     var dailyBudget = c.getBudget() ? c.getBudget().getAmount() : 0;
     var stratType = "";
     try { stratType = c.bidding().getStrategyType(); } catch (e) {}
+
+    // Fetch Search Impression Share metrics via GAQL for key timeframes
+    var isMap = {};
+    var isRanges = ["YESTERDAY", "LAST_7_DAYS", "LAST_14_DAYS", "LAST_30_DAYS"];
+    for (var ir = 0; ir < isRanges.length; ir++) {
+      try {
+        var rngKey = isRanges[ir];
+        var iq =
+          "SELECT metrics.search_impression_share, metrics.search_budget_lost_impression_share, metrics.search_rank_lost_impression_share " +
+          "FROM campaign WHERE campaign.id = " + c.getId() + " AND segments.date DURING " + rngKey;
+        var iit = AdsApp.report(iq).rows();
+        if (iit.hasNext()) {
+          var rowIs = iit.next();
+          isMap[rngKey] = {
+            sis: fmtPct(rowIs["metrics.search_impression_share"]),
+            lostB: fmtPct(rowIs["metrics.search_budget_lost_impression_share"]),
+            lostR: fmtPct(rowIs["metrics.search_rank_lost_impression_share"])
+          };
+        }
+      } catch (eIs) {}
+    }
 
     for (var i = 0; i < ranges.length; i++) {
       var rng = ranges[i];
@@ -957,6 +999,7 @@ function syncConversionAuditToSheet(ss) {
       var cvr = clicks > 0 ? (conv / clicks * 100) : 0;
       var cpa = conv > 0 ? (cost / conv) : 0;
       var util = (rng.days > 0 && dailyBudget > 0) ? (cost / (dailyBudget * rng.days) * 100) : 0;
+      var isObj = isMap[rng.key] || { sis: "", lostB: "", lostR: "" };
 
       rows.push([
         now,
@@ -973,14 +1016,17 @@ function syncConversionAuditToSheet(ss) {
         Number(s.getAverageCpc().toFixed(2)),
         conv,
         Number(cvr.toFixed(2)),
-        conv > 0 ? Number(cpa.toFixed(2)) : ""
+        conv > 0 ? Number(cpa.toFixed(2)) : "",
+        isObj.sis,
+        isObj.lostB,
+        isObj.lostR
       ]);
     }
   }
 
   sheet.clearContents();
   sheet.getRange(1, 1, rows.length, rows[0].length).setValues(rows);
-  Logger.log("Synced Conversions_Audit tab (" + (rows.length - 1) + " rows) to Google Sheet.");
+  Logger.log("Synced Conversions_Audit tab (" + (rows.length - 1) + " rows, with Search IS / Lost IS Budget & Rank) to Google Sheet.");
 }
 
 /**
@@ -1036,4 +1082,368 @@ function logOptimizationAction(ss, message) {
   if (logSheet) {
     logSheet.appendRow([new Date(), CONFIG.CAMPAIGN_NAME, message, "SUCCESS"]);
   }
+}
+
+// =========================================================================
+// V3 FULL DATA WAREHOUSE SYNC SUITE (DEC 30 -> JAN 2 EXPERIMENT & 2027 ROAS)
+// =========================================================================
+
+function runSafeSync(name, fn) {
+  try {
+    fn();
+  } catch (e) {
+    Logger.log("[SYNC NOTE] " + name + " skipped/error: " + e.message);
+  }
+}
+
+function getOrCreateSheet(ss, name) {
+  var sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+  }
+  return sheet;
+}
+
+function toNum(v) {
+  if (v === null || v === undefined || v === "") return 0;
+  var n = parseFloat(String(v).replace(/,/g, "").replace(/%/g, ""));
+  return isNaN(n) ? 0 : n;
+}
+
+function microsToInr(v) {
+  return Number((toNum(v) / 1000000).toFixed(2));
+}
+
+function fmtPct(v) {
+  if (v === null || v === undefined || v === "") return "";
+  var s = String(v).trim();
+  if (s === "--" || s === "0") return s;
+  if (s.indexOf("%") !== -1) return s;
+  var n = parseFloat(s);
+  if (isNaN(n)) return s;
+  return n <= 1 ? (n * 100).toFixed(2) + "%" : n.toFixed(2) + "%";
+}
+
+function writeSheetRows(ss, name, rows) {
+  if (!rows || rows.length <= 1) return;
+  var sheet = getOrCreateSheet(ss, name);
+  sheet.clearContents();
+  sheet.getRange(1, 1, rows.length, rows[0].length).setValues(rows);
+  Logger.log("Synced " + name + ": " + (rows.length - 1) + " rows.");
+}
+
+/**
+ * Keeps empty legacy 'Ad group 1' (0 ads, burned ₹787.77 in Dec) safely PAUSED
+ */
+function pauseEmptyLegacyAdGroup() {
+  try {
+    var agIter = AdsApp.adGroups()
+      .withCondition("CampaignName = '" + CONFIG.CAMPAIGN_NAME + "' AND Name = 'Ad group 1' AND Status = 'ENABLED'")
+      .get();
+    while (agIter.hasNext()) {
+      var ag = agIter.next();
+      var adsIter = ag.ads().withCondition("Status = 'ENABLED'").get();
+      if (!adsIter.hasNext()) {
+        ag.pause();
+        Logger.log("Paused empty legacy Ad group 1 (0 enabled ads).");
+      }
+    }
+  } catch (e) {
+    Logger.log("pauseEmptyLegacyAdGroup note: " + e.message);
+  }
+}
+
+/**
+ * Tab: Daily_Network_Split — Day x AdGroup x Network (Search vs Display vs Search Partners)
+ */
+function syncDailyNetworkSplitToSheet(ss) {
+  var q =
+    "SELECT segments.date, ad_group.name, segments.ad_network_type, " +
+    "metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions, metrics.all_conversions " +
+    "FROM ad_group " +
+    "WHERE campaign.name = '" + CONFIG.CAMPAIGN_NAME + "' AND segments.date DURING LAST_30_DAYS " +
+    "AND metrics.impressions > 0";
+  var rows = [["Date", "Ad Group", "Network", "Impressions", "Clicks", "CTR %", "Cost (INR)", "Avg CPC (INR)", "Conversions", "All Conv", "CVR %", "CPA (INR)"]];
+  var it = AdsApp.report(q).rows();
+  var list = [];
+  while (it.hasNext()) {
+    var r = it.next();
+    var im = toNum(r["metrics.impressions"]);
+    var cl = toNum(r["metrics.clicks"]);
+    var cost = microsToInr(r["metrics.cost_micros"]);
+    var conv = toNum(r["metrics.conversions"]);
+    var allConv = toNum(r["metrics.all_conversions"]);
+    list.push({
+      date: r["segments.date"] || "",
+      ag: r["ad_group.name"] || "",
+      net: r["segments.ad_network_type"] || "",
+      im: im, cl: cl, cost: cost, conv: conv, allConv: allConv
+    });
+  }
+  list.sort(function(a, b) {
+    if (a.date !== b.date) return b.date.localeCompare(a.date);
+    return b.cost - a.cost;
+  });
+  for (var i = 0; i < list.length; i++) {
+    var x = list[i];
+    rows.push([
+      x.date, x.ag, x.net, x.im, x.cl,
+      x.im > 0 ? Number((x.cl / x.im * 100).toFixed(2)) : 0,
+      x.cost,
+      x.cl > 0 ? Number((x.cost / x.cl).toFixed(2)) : 0,
+      x.conv, x.allConv,
+      x.cl > 0 ? Number((x.conv / x.cl * 100).toFixed(2)) : 0,
+      x.conv > 0 ? Number((x.cost / x.conv).toFixed(2)) : ""
+    ]);
+  }
+  writeSheetRows(ss, "Daily_Network_Split", rows);
+}
+
+/**
+ * Tab: Keywords_Live — Keyword bids, Quality Score, First-Page CPC, Impr, Clicks, Cost, Conv
+ */
+function syncKeywordsLiveToSheet(ss) {
+  var q =
+    "SELECT ad_group.name, ad_group_criterion.keyword.text, ad_group_criterion.keyword.match_type, " +
+    "ad_group_criterion.status, ad_group_criterion.cpc_bid_micros, " +
+    "ad_group_criterion.quality_info.quality_score, " +
+    "ad_group_criterion.position_estimates.first_page_cpc_micros, " +
+    "ad_group_criterion.position_estimates.top_of_page_cpc_micros, " +
+    "metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions, metrics.all_conversions " +
+    "FROM keyword_view " +
+    "WHERE campaign.name = '" + CONFIG.CAMPAIGN_NAME + "' AND segments.date DURING LAST_30_DAYS " +
+    "AND ad_group_criterion.status IN ('ENABLED', 'PAUSED')";
+  var rows = [["Ad Group", "Keyword", "Match Type", "Status", "Max CPC (INR)", "QS", "First Page CPC (INR)", "Top Of Page CPC (INR)", "Impressions", "Clicks", "Cost (INR)", "Avg CPC (INR)", "Conversions", "All Conv", "CTR %"]];
+  var it = AdsApp.report(q).rows();
+  var list = [];
+  while (it.hasNext()) {
+    var r = it.next();
+    list.push({
+      ag: r["ad_group.name"] || "",
+      kw: r["ad_group_criterion.keyword.text"] || "",
+      mt: r["ad_group_criterion.keyword.match_type"] || "",
+      st: r["ad_group_criterion.status"] || "",
+      bid: microsToInr(r["ad_group_criterion.cpc_bid_micros"]),
+      qs: r["ad_group_criterion.quality_info.quality_score"] || "",
+      fp: microsToInr(r["ad_group_criterion.position_estimates.first_page_cpc_micros"]),
+      top: microsToInr(r["ad_group_criterion.position_estimates.top_of_page_cpc_micros"]),
+      im: toNum(r["metrics.impressions"]),
+      cl: toNum(r["metrics.clicks"]),
+      cost: microsToInr(r["metrics.cost_micros"]),
+      conv: toNum(r["metrics.conversions"]),
+      allConv: toNum(r["metrics.all_conversions"])
+    });
+  }
+  list.sort(function(a, b) {
+    if (b.conv !== a.conv) return b.conv - a.conv;
+    if (b.cost !== a.cost) return b.cost - a.cost;
+    return b.im - a.im;
+  });
+  for (var i = 0; i < Math.min(list.length, 250); i++) {
+    var x = list[i];
+    rows.push([
+      x.ag, x.kw, x.mt, x.st, x.bid, x.qs, x.fp, x.top, x.im, x.cl, x.cost,
+      x.cl > 0 ? Number((x.cost / x.cl).toFixed(2)) : 0,
+      x.conv, x.allConv,
+      x.im > 0 ? Number((x.cl / x.im * 100).toFixed(2)) : 0
+    ]);
+  }
+  writeSheetRows(ss, "Keywords_Live", rows);
+}
+
+/**
+ * Tab: Placements_Audit — Display placements (apps, sites, YouTube) driving clicks/spend/conversions
+ */
+function syncPlacementsAuditToSheet(ss) {
+  var q =
+    "SELECT ad_group.name, group_placement_view.placement, group_placement_view.placement_type, " +
+    "metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions " +
+    "FROM group_placement_view " +
+    "WHERE campaign.name = '" + CONFIG.CAMPAIGN_NAME + "' AND segments.date DURING LAST_30_DAYS " +
+    "AND metrics.impressions > 0";
+  var rows = [["Ad Group", "Placement", "Type", "Impressions", "Clicks", "Cost (INR)", "Avg CPC (INR)", "Conversions", "CVR %", "CPA (INR)"]];
+  var it = AdsApp.report(q).rows();
+  var list = [];
+  while (it.hasNext()) {
+    var r = it.next();
+    list.push({
+      ag: r["ad_group.name"] || "",
+      pl: r["group_placement_view.placement"] || "",
+      tp: r["group_placement_view.placement_type"] || "",
+      im: toNum(r["metrics.impressions"]),
+      cl: toNum(r["metrics.clicks"]),
+      cost: microsToInr(r["metrics.cost_micros"]),
+      conv: toNum(r["metrics.conversions"])
+    });
+  }
+  list.sort(function(a, b) {
+    if (b.conv !== a.conv) return b.conv - a.conv;
+    return b.cost - a.cost;
+  });
+  for (var i = 0; i < Math.min(list.length, 150); i++) {
+    var x = list[i];
+    rows.push([
+      x.ag, x.pl, x.tp, x.im, x.cl, x.cost,
+      x.cl > 0 ? Number((x.cost / x.cl).toFixed(2)) : 0,
+      x.conv,
+      x.cl > 0 ? Number((x.conv / x.cl * 100).toFixed(2)) : 0,
+      x.conv > 0 ? Number((x.cost / x.conv).toFixed(2)) : ""
+    ]);
+  }
+  writeSheetRows(ss, "Placements_Audit", rows);
+}
+
+/**
+ * Tab: Conversion_Actions_Audit — Exact breakdown by Date x AdGroup x Conversion Action
+ */
+function syncConversionActionsAuditToSheet(ss) {
+  var q =
+    "SELECT segments.date, ad_group.name, segments.conversion_action_name, segments.ad_network_type, " +
+    "metrics.conversions, metrics.all_conversions, metrics.conversions_value " +
+    "FROM ad_group " +
+    "WHERE campaign.name = '" + CONFIG.CAMPAIGN_NAME + "' AND segments.date DURING LAST_30_DAYS " +
+    "AND metrics.all_conversions > 0";
+  var rows = [["Date", "Ad Group", "Network", "Conversion Action", "Conversions", "All Conv", "Conv Value (INR)"]];
+  var it = AdsApp.report(q).rows();
+  var list = [];
+  while (it.hasNext()) {
+    var r = it.next();
+    list.push({
+      date: r["segments.date"] || "",
+      ag: r["ad_group.name"] || "",
+      net: r["segments.ad_network_type"] || "",
+      act: r["segments.conversion_action_name"] || "",
+      conv: toNum(r["metrics.conversions"]),
+      allConv: toNum(r["metrics.all_conversions"]),
+      val: Number(toNum(r["metrics.conversions_value"]).toFixed(2))
+    });
+  }
+  list.sort(function(a, b) {
+    return b.date.localeCompare(a.date);
+  });
+  for (var i = 0; i < list.length; i++) {
+    var x = list[i];
+    rows.push([x.date, x.ag, x.net, x.act, x.conv, x.allConv, x.val]);
+  }
+  writeSheetRows(ss, "Conversion_Actions_Audit", rows);
+}
+
+/**
+ * Tab: Demographics_Audit — Gender & Age Range performance by Ad Group (LAST_30_DAYS)
+ */
+function syncDemographicsAuditToSheet(ss) {
+  var rows = [["Dimension", "Segment", "Ad Group", "Impressions", "Clicks", "Cost (INR)", "Avg CPC (INR)", "Conversions", "CVR %", "CPA (INR)"]];
+  var qGender =
+    "SELECT ad_group.name, ad_group_criterion.gender.type, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions " +
+    "FROM gender_view WHERE campaign.name = '" + CONFIG.CAMPAIGN_NAME + "' AND segments.date DURING LAST_30_DAYS AND metrics.impressions > 0";
+  var itG = AdsApp.report(qGender).rows();
+  while (itG.hasNext()) {
+    var rg = itG.next();
+    var im = toNum(rg["metrics.impressions"]), cl = toNum(rg["metrics.clicks"]), cost = microsToInr(rg["metrics.cost_micros"]), conv = toNum(rg["metrics.conversions"]);
+    rows.push(["GENDER", rg["ad_group_criterion.gender.type"] || "", rg["ad_group.name"] || "", im, cl, cost, cl > 0 ? Number((cost / cl).toFixed(2)) : 0, conv, cl > 0 ? Number((conv / cl * 100).toFixed(2)) : 0, conv > 0 ? Number((cost / conv).toFixed(2)) : ""]);
+  }
+  var qAge =
+    "SELECT ad_group.name, ad_group_criterion.age_range.type, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions " +
+    "FROM age_range_view WHERE campaign.name = '" + CONFIG.CAMPAIGN_NAME + "' AND segments.date DURING LAST_30_DAYS AND metrics.impressions > 0";
+  var itA = AdsApp.report(qAge).rows();
+  while (itA.hasNext()) {
+    var ra = itA.next();
+    var im2 = toNum(ra["metrics.impressions"]), cl2 = toNum(ra["metrics.clicks"]), cost2 = microsToInr(ra["metrics.cost_micros"]), conv2 = toNum(ra["metrics.conversions"]);
+    rows.push(["AGE", ra["ad_group_criterion.age_range.type"] || "", ra["ad_group.name"] || "", im2, cl2, cost2, cl2 > 0 ? Number((cost2 / cl2).toFixed(2)) : 0, conv2, cl2 > 0 ? Number((conv2 / cl2 * 100).toFixed(2)) : 0, conv2 > 0 ? Number((cost2 / conv2).toFixed(2)) : ""]);
+  }
+  writeSheetRows(ss, "Demographics_Audit", rows);
+}
+
+/**
+ * Tab: Hourly_Day_Audit — Best Day of Week & Hour of Day for clicks & conversions
+ */
+function syncHourlyDayAuditToSheet(ss) {
+  var q =
+    "SELECT segments.day_of_week, segments.hour, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions " +
+    "FROM campaign WHERE campaign.name = '" + CONFIG.CAMPAIGN_NAME + "' AND segments.date DURING LAST_30_DAYS AND metrics.impressions > 0";
+  var rows = [["Day Of Week", "Hour (IST)", "Impressions", "Clicks", "Cost (INR)", "Avg CPC (INR)", "Conversions", "CPA (INR)"]];
+  var it = AdsApp.report(q).rows();
+  while (it.hasNext()) {
+    var r = it.next();
+    var im = toNum(r["metrics.impressions"]), cl = toNum(r["metrics.clicks"]), cost = microsToInr(r["metrics.cost_micros"]), conv = toNum(r["metrics.conversions"]);
+    rows.push([r["segments.day_of_week"] || "", r["segments.hour"], im, cl, cost, cl > 0 ? Number((cost / cl).toFixed(2)) : 0, conv, conv > 0 ? Number((cost / conv).toFixed(2)) : ""]);
+  }
+  writeSheetRows(ss, "Hourly_Day_Audit", rows);
+}
+
+/**
+ * Tab: Call_Details_Audit — Forwarded phone calls (duration, status, area code)
+ */
+function syncCallDetailsAuditToSheet(ss) {
+  var q =
+    "SELECT call_view.start_call_date_time, call_view.call_duration_seconds, call_view.call_status, " +
+    "call_view.type, call_view.caller_area_code, campaign.name " +
+    "FROM call_view WHERE campaign.name = '" + CONFIG.CAMPAIGN_NAME + "' " +
+    "LIMIT 100";
+  var rows = [["Start Time", "Duration (s)", "Status", "Type", "Caller Area Code", "Campaign"]];
+  var it = AdsApp.report(q).rows();
+  while (it.hasNext()) {
+    var r = it.next();
+    rows.push([
+      r["call_view.start_call_date_time"] || "",
+      toNum(r["call_view.call_duration_seconds"]),
+      r["call_view.call_status"] || "",
+      r["call_view.type"] || "",
+      r["call_view.caller_area_code"] || "",
+      r["campaign.name"] || ""
+    ]);
+  }
+  writeSheetRows(ss, "Call_Details_Audit", rows);
+}
+
+/**
+ * Tab: Assets_Audit — Call, Sitelink, Callout, Image asset performance
+ */
+function syncAssetsAuditToSheet(ss) {
+  var q =
+    "SELECT asset.name, asset.type, campaign_asset.status, " +
+    "metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions " +
+    "FROM campaign_asset " +
+    "WHERE campaign.name = '" + CONFIG.CAMPAIGN_NAME + "' AND segments.date DURING LAST_30_DAYS";
+  var rows = [["Asset Name", "Type", "Status", "Impressions", "Clicks", "Cost (INR)", "Conversions"]];
+  var it = AdsApp.report(q).rows();
+  while (it.hasNext()) {
+    var r = it.next();
+    rows.push([
+      r["asset.name"] || "",
+      r["asset.type"] || "",
+      r["campaign_asset.status"] || "",
+      toNum(r["metrics.impressions"]),
+      toNum(r["metrics.clicks"]),
+      microsToInr(r["metrics.cost_micros"]),
+      toNum(r["metrics.conversions"])
+    ]);
+  }
+  writeSheetRows(ss, "Assets_Audit", rows);
+}
+
+/**
+ * Tab: Geo_Audit — Location breakdown (verify Indore vs outstation leakage)
+ */
+function syncGeoAuditToSheet(ss) {
+  var q =
+    "SELECT geographic_view.country_criterion_id, geographic_view.location_type, " +
+    "metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions " +
+    "FROM geographic_view " +
+    "WHERE campaign.name = '" + CONFIG.CAMPAIGN_NAME + "' AND segments.date DURING LAST_30_DAYS " +
+    "AND metrics.impressions > 0";
+  var rows = [["Country ID", "Location Type", "Impressions", "Clicks", "Cost (INR)", "Conversions"]];
+  var it = AdsApp.report(q).rows();
+  while (it.hasNext()) {
+    var r = it.next();
+    rows.push([
+      r["geographic_view.country_criterion_id"] || "",
+      r["geographic_view.location_type"] || "",
+      toNum(r["metrics.impressions"]),
+      toNum(r["metrics.clicks"]),
+      microsToInr(r["metrics.cost_micros"]),
+      toNum(r["metrics.conversions"])
+    ]);
+  }
+  writeSheetRows(ss, "Geo_Audit", rows);
 }
